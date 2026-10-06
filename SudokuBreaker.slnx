@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="SudokuBreaker.API/SudokuBreaker.Api.csproj" />
+  <Project Path="SudokuBreaker.Application/SudokuBreaker.Application.csproj" />
+  <Project Path="SudokuBreaker.Domain/SudokuBreaker.Domain.csproj" />
+  <Project Path="SudokuBreaker.Infrastructure/SudokuBreaker.Infrastructure.csproj" />
+  <Project Path="SudokuBreaker.Web/SudokuBreaker.Web.csproj" />
+</Solution>

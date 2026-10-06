@@ -1,0 +1,152 @@
+using SudokuBreaker.Domain.Models;
+
+namespace SudokuBreaker.Domain.Services
+{
+    /// <summary>
+    /// Backtracking solver that always fills the region with the fewest remaining candidates first.
+    /// </summary>
+    public sealed class BacktrackingMeowDokuSolver : IMeowDokuSolver
+    {
+        public Solution? Solve(Board board, PlacedMarks marks, CancellationToken cancellationToken = default)
+        {
+            ArgumentNullException.ThrowIfNull(board);
+            marks ??= PlacedMarks.None;
+            marks.EnsureValidFor(board);
+
+            var state = new SearchState(board, marks);
+            foreach (var cat in marks.Cats)
+            {
+                if (!state.CanPlace(cat))
+                {
+                    return null;
+                }
+
+                state.Place(cat);
+            }
+
+            return state.Search(cancellationToken) ? Solution.Create(board, state.Cats) : null;
+        }
+
+        private sealed class SearchState
+        {
+            private readonly int _size;
+            private readonly int[,] _regionIndex;
+            private readonly List<CellPosition>[] _regionCells;
+            private readonly bool[,] _crossed;
+            private readonly int[,] _touchingCats;
+            private readonly List<CellPosition> _cats = new List<CellPosition>();
+            private int _usedRows;
+            private int _usedColumns;
+            private int _usedRegions;
+
+            public SearchState(Board board, PlacedMarks marks)
+            {
+                _size = board.Size;
+                _regionIndex = new int[_size, _size];
+                _regionCells = new List<CellPosition>[_size];
+                _crossed = new bool[_size, _size];
+                _touchingCats = new int[_size, _size];
+
+                var indexes = new Dictionary<RegionId, int>();
+                foreach (var region in board.Regions)
+                {
+                    _regionCells[indexes.Count] = new List<CellPosition>();
+                    indexes[region] = indexes.Count;
+                }
+
+                foreach (var cell in board.Cells())
+                {
+                    var index = indexes[board.RegionAt(cell)];
+                    _regionIndex[cell.Row, cell.Column] = index;
+                    _regionCells[index].Add(cell);
+                }
+
+                foreach (var cell in marks.Crossed)
+                {
+                    _crossed[cell.Row, cell.Column] = true;
+                }
+            }
+
+            public IReadOnlyList<CellPosition> Cats => _cats;
+
+            public bool CanPlace(CellPosition cell) =>
+                (_usedRows & (1 << cell.Row)) == 0
+                && (_usedColumns & (1 << cell.Column)) == 0
+                && (_usedRegions & (1 << _regionIndex[cell.Row, cell.Column])) == 0
+                && !_crossed[cell.Row, cell.Column]
+                && _touchingCats[cell.Row, cell.Column] == 0;
+
+            public void Place(CellPosition cell)
+            {
+                _usedRows |= 1 << cell.Row;
+                _usedColumns |= 1 << cell.Column;
+                _usedRegions |= 1 << _regionIndex[cell.Row, cell.Column];
+                UpdateNeighbours(cell, 1);
+                _cats.Add(cell);
+            }
+
+            public bool Search(CancellationToken cancellationToken)
+            {
+                if (_cats.Count == _size)
+                {
+                    return true;
+                }
+
+                cancellationToken.ThrowIfCancellationRequested();
+
+                List<CellPosition>? bestCandidates = null;
+                for (var region = 0; region < _size; region++)
+                {
+                    if ((_usedRegions & (1 << region)) != 0)
+                    {
+                        continue;
+                    }
+
+                    var candidates = _regionCells[region].Where(CanPlace).ToList();
+                    if (candidates.Count == 0)
+                    {
+                        return false;
+                    }
+
+                    if (bestCandidates is null || candidates.Count < bestCandidates.Count)
+                    {
+                        bestCandidates = candidates;
+                    }
+                }
+
+                foreach (var candidate in bestCandidates!)
+                {
+                    Place(candidate);
+                    if (Search(cancellationToken))
+                    {
+                        return true;
+                    }
+
+                    Remove(candidate);
+                }
+
+                return false;
+            }
+
+            private void Remove(CellPosition cell)
+            {
+                _cats.RemoveAt(_cats.Count - 1);
+                UpdateNeighbours(cell, -1);
+                _usedRegions &= ~(1 << _regionIndex[cell.Row, cell.Column]);
+                _usedColumns &= ~(1 << cell.Column);
+                _usedRows &= ~(1 << cell.Row);
+            }
+
+            private void UpdateNeighbours(CellPosition cell, int delta)
+            {
+                for (var row = Math.Max(0, cell.Row - 1); row <= Math.Min(_size - 1, cell.Row + 1); row++)
+                {
+                    for (var column = Math.Max(0, cell.Column - 1); column <= Math.Min(_size - 1, cell.Column + 1); column++)
+                    {
+                        _touchingCats[row, column] += delta;
+                    }
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,6 @@
+@SudokuBreaker.API_HostAddress = http://localhost:5232
+
+GET {{SudokuBreaker.API_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
