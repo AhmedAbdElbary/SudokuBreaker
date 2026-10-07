@@ -1,7 +1,21 @@
 <Solution>
+  <Folder Name="/Solution Items/">
+    <File Path=".dockerignore" />
+    <File Path=".gitattributes" />
+    <File Path=".gitignore" />
+    <File Path="AGENTS.md" />
+    <File Path="README.md" />
+  </Folder>
+  <Folder Name="/docs/">
+    <File Path="docs/ARCHITECTURE.md" />
+    <File Path="docs/DEVELOPER.md" />
+    <File Path="docs/IMPLEMENTATION-PLAN.md" />
+  </Folder>
   <Folder Name="/Tests/">
     <Project Path="tests/SudokuBreaker.Application.Tests/SudokuBreaker.Application.Tests.csproj" />
     <Project Path="tests/SudokuBreaker.Domain.Tests/SudokuBreaker.Domain.Tests.csproj" />
+    <Project Path="tests/SudokuBreaker.Infrastructure.Tests/SudokuBreaker.Infrastructure.Tests.csproj" />
+    <Project Path="tests/SudokuBreaker.Web.Tests/SudokuBreaker.Web.Tests.csproj" />
   </Folder>
   <Project Path="SudokuBreaker.API/SudokuBreaker.Api.csproj" />
   <Project Path="SudokuBreaker.Application/SudokuBreaker.Application.csproj" />

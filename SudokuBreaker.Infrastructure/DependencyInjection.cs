@@ -2,7 +2,9 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using SudokuBreaker.Application.Abstractions;
+using SudokuBreaker.Application.Screenshots;
 using SudokuBreaker.Domain.Repositories;
+using SudokuBreaker.Infrastructure.ImageProcessing;
 using SudokuBreaker.Infrastructure.Persistence;
 
 namespace SudokuBreaker.Infrastructure
@@ -19,6 +21,7 @@ namespace SudokuBreaker.Infrastructure
 			services.AddDbContext<SudokuBreakerDbContext>(options => options.UseSqlite(connectionString));
 			services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<SudokuBreakerDbContext>());
 			services.AddScoped<IPuzzleRepository, PuzzleRepository>();
+			services.AddSingleton<IGridImageRecognizer, ImageSharpGridRecognizer>();
 
 			return services;
 		}

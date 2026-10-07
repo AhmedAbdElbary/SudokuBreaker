@@ -22,4 +22,8 @@
     <ProjectReference Include="..\..\SudokuBreaker.Application\SudokuBreaker.Application.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Folder Include="Screenshots\" />
+  </ItemGroup>
+
 </Project>

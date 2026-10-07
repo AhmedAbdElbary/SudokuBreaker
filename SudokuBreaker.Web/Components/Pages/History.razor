@@ -1,0 +1,69 @@
+@page "/history"
+@rendermode InteractiveServer
+@inject PuzzleApiClient Api
+@inject ILogger<History> Logger
+
+<PageTitle>History · SudokuBreaker</PageTitle>
+
+<h1>History</h1>
+
+@if (_error is not null)
+{
+    <div class="alert alert-danger" role="alert">@_error</div>
+}
+else if (_puzzles is null)
+{
+    <p><em>Loading…</em></p>
+}
+else if (_puzzles.Count == 0)
+{
+    <p>No puzzles yet. <a href="">Solve one</a>.</p>
+}
+else
+{
+    <table class="table table-hover align-middle">
+        <thead>
+            <tr>
+                <th>When</th>
+                <th>Size</th>
+                <th>Status</th>
+                <th>Marks</th>
+                <th>Solve time</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var puzzle in _puzzles)
+            {
+                <tr>
+                    <td>@puzzle.CreatedAt.ToLocalTime().ToString("g")</td>
+                    <td>@puzzle.Size × @puzzle.Size</td>
+                    <td>
+                        <span class="badge @(puzzle.IsSolved ? "text-bg-success" : "text-bg-secondary")">@puzzle.Status</span>
+                    </td>
+                    <td>@(puzzle.Marks.Count == 0 ? "—" : puzzle.Marks.Count.ToString())</td>
+                    <td>@(puzzle.SolveDurationMs is { } ms ? $"{ms:0.##} ms" : "—")</td>
+                    <td><a href="puzzles/@puzzle.Id">Details</a></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private IReadOnlyList<PuzzleResponse>? _puzzles;
+    private string? _error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _puzzles = await Api.GetHistoryAsync(50);
+        }
+        catch (HttpRequestException ex)
+        {
+            Logger.LogWarning(ex, "History request to {BaseAddress} failed", Api.BaseAddress);
+            _error = $"Could not reach the SudokuBreaker API at {Api.BaseAddress}. Is it running?";
+        }
+    }
+}

@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using SudokuBreaker.Application.Puzzles.Commands;
 using SudokuBreaker.Application.Puzzles.Queries;
+using SudokuBreaker.Application.Screenshots;
 using SudokuBreaker.Domain.Services;
 
 namespace SudokuBreaker.Application
@@ -15,6 +16,7 @@ namespace SudokuBreaker.Application
             services.AddScoped<SolvePuzzleHandler>();
             services.AddScoped<GetPuzzleByIdHandler>();
             services.AddScoped<GetPuzzleHistoryHandler>();
+            services.AddScoped<AnalyzeScreenshotHandler>();
 
             return services;
         }

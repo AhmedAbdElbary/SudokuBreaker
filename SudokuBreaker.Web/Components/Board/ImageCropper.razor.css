@@ -1,0 +1,30 @@
+.cropper {
+    position: relative;
+    display: inline-block;
+    max-width: 100%;
+    user-select: none;
+    touch-action: none;
+}
+
+.cropper.enabled {
+    cursor: crosshair;
+}
+
+.cropper-image {
+    display: block;
+    max-width: 100%;
+    max-height: 32rem;
+    border: 1px solid rgba(0, 0, 0, 0.15);
+    border-radius: 4px;
+}
+
+.cropper-image:not([src]) {
+    display: none;
+}
+
+.cropper ::deep .crop-box {
+    position: absolute;
+    border: 2px dashed #258cfb;
+    background: rgba(37, 140, 251, 0.12);
+    pointer-events: none;
+}

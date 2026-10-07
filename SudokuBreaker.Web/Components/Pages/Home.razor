@@ -1,7 +1,370 @@
-﻿@page "/"
+@page "/"
+@rendermode InteractiveServer
+@inject PuzzleApiClient Api
+@inject ILogger<Home> Logger
 
-<PageTitle>Home</PageTitle>
+<PageTitle>Solve · SudokuBreaker</PageTitle>
 
-<h1>Hello, world!</h1>
+<h1>Solve a MeowDoku</h1>
+<p class="text-muted">
+	Paint the colored regions, optionally place cats (🐱) or crosses (✕) that are already on your board, then solve.
+	One cat per row, column and color; cats may not touch, not even diagonally.
+</p>
 
-Welcome to your new app.
+<div class="solver-layout">
+	<section class="board-panel">
+		<BoardGrid Editor="_editor" Changed="OnBoardChanged" />
+	</section>
+
+	<section class="controls-panel">
+		<div class="mb-3">
+			<label class="form-label" for="screenshot">Screenshot</label>
+			<InputFile @ref="_fileInput" id="screenshot" class="form-control" accept="image/png,image/jpeg,image/webp,image/bmp,image/gif"
+					   OnChange="OnScreenshotSelectedAsync" disabled="@_analyzing" />
+			<div class="form-text">Upload a screenshot to detect the regions, then correct them if needed.</div>
+
+			<div class="@(_screenshot is null ? "d-none" : "mt-2")">
+				<div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+					<div class="btn-group btn-group-sm" role="group" aria-label="Board area">
+						<button type="button" class="btn @(_manualCrop ? "btn-outline-primary" : "btn-primary")"
+								disabled="@_analyzing" @onclick="() => SetManualCropAsync(false)">Auto detect</button>
+						<button type="button" class="btn @(_manualCrop ? "btn-primary" : "btn-outline-primary")"
+								disabled="@_analyzing" @onclick="() => SetManualCropAsync(true)">Manual crop</button>
+					</div>
+					<button type="button" class="btn btn-sm btn-outline-secondary" disabled="@_analyzing" @onclick="AnalyzeCurrentAsync">Re-analyze</button>
+				</div>
+				<div class="form-text mb-1">
+					@(_manualCrop
+						? "Drag a rectangle exactly around the cells of the board."
+						: "The outline shows the board that was found.")
+				</div>
+				<ImageCropper @ref="_cropper" Enabled="_manualCrop" CropChanged="OnCropChangedAsync" />
+			</div>
+
+			@if (_analyzing)
+			{
+				<div class="small mt-1"><span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>Analyzing screenshot…</div>
+			}
+			@foreach (var warning in _analysisWarnings)
+			{
+				<div class="alert alert-info py-1 px-2 mt-2 mb-0 small">@warning</div>
+			}
+		</div>
+
+		<div class="mb-3">
+			<label class="form-label" for="board-size">Board size</label>
+			<div class="input-group">
+				<select id="board-size" class="form-select" @bind="_newSize">
+					@for (var size = BoardEditor.MinSize; size <= BoardEditor.MaxSize; size++)
+					{
+						<option value="@size">@size × @size</option>
+					}
+				</select>
+				<button class="btn btn-outline-secondary" type="button" @onclick="NewBoard">New board</button>
+			</div>
+		</div>
+
+		<div class="mb-3">
+			<span class="form-label d-block">Tool</span>
+			<div class="btn-group flex-wrap" role="group" aria-label="Editor tool">
+				@foreach (var tool in Enum.GetValues<EditorTool>())
+				{
+					<button type="button"
+							class="btn @(_editor.Tool == tool ? "btn-primary" : "btn-outline-primary")"
+							@onclick="() => _editor.Tool = tool">
+						@ToolLabel(tool)
+					</button>
+				}
+			</div>
+		</div>
+
+		@if (_editor.Tool == EditorTool.Paint)
+		{
+			<div class="mb-3">
+				<span class="form-label d-block">Color</span>
+				<div class="palette">
+					@for (var region = 0; region < _editor.Size; region++)
+					{
+						var r = region;
+						<button type="button"
+								class="swatch @(_editor.SelectedRegion == r ? "selected" : null)"
+								style="background-color: @RegionPalette.ColorOf(r)"
+								title="@RegionPalette.NameOf(r) (@_editor.CellCount(r) cells)"
+								aria-label="@RegionPalette.NameOf(r)"
+								@onclick="() => _editor.SelectedRegion = r">
+							@_editor.CellCount(r)
+						</button>
+					}
+				</div>
+			</div>
+		}
+
+		<div class="form-check mb-1">
+			<input class="form-check-input" type="checkbox" id="respect-marks" @bind="RespectPlacedMarks" />
+			<label class="form-check-label" for="respect-marks">Respect cats and crosses already on the board</label>
+		</div>
+		<p class="form-text mt-0 mb-3">
+			@(_editor.RespectPlacedMarks
+				? "The solution must keep your cats and avoid crossed cells."
+				: "Placed marks are ignored and the empty board is solved.")
+		</p>
+
+		<div class="d-flex gap-2 flex-wrap mb-3">
+			<button class="btn btn-success" type="button" disabled="@(_busy || _validation.Count > 0)" @onclick="SolveAsync">
+				@if (_busy)
+				{
+					<span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+				}
+				Solve
+			</button>
+			<button class="btn btn-outline-secondary" type="button" disabled="@(!_editor.HasMarks)" @onclick="ClearMarks">Clear marks</button>
+		</div>
+
+		@foreach (var error in _validation)
+		{
+			<div class="alert alert-warning py-2">@error</div>
+		}
+
+		@if (_error is not null)
+		{
+			<div class="alert alert-danger py-2" role="alert">@_error</div>
+		}
+
+		@if (_result is not null)
+		{
+			<div class="alert @(_result.IsSolved ? "alert-success" : "alert-secondary") py-2" role="status">
+				@if (_result.IsSolved)
+				{
+					<strong>Solved!</strong>
+				}
+				else
+				{
+					<strong>No solution exists for this board.</strong>
+				}
+				<div class="small mt-1">
+					@if (_result.FromCache)
+					{
+						<span>Returned from history (already solved before).</span>
+					}
+					else if (_result.SolveDurationMs is { } ms)
+					{
+						<span>Solved in @ms.ToString("0.##") ms.</span>
+					}
+					<a class="ms-1" href="puzzles/@_result.Id">Details</a>
+				</div>
+			</div>
+		}
+	</section>
+</div>
+
+@code {
+	private readonly BoardEditor _editor = new();
+	private int _newSize = BoardEditor.DefaultSize;
+	private const long MaxScreenshotBytes = 10 * 1024 * 1024;
+
+	private bool _busy;
+	private bool _analyzing;
+	private InputFile? _fileInput;
+	private ImageCropper? _cropper;
+	private byte[]? _screenshot;
+	private string _screenshotName = "screenshot.png";
+	private string _screenshotType = "image/png";
+	private bool _manualCrop;
+	private PixelRectangle? _crop;
+	private PixelRectangle? _detectedBounds;
+	private IReadOnlyList<string> _analysisWarnings = Array.Empty<string>();
+	private string? _error;
+	private PuzzleResponse? _result;
+	private IReadOnlyList<string> _validation = Array.Empty<string>();
+
+	private bool RespectPlacedMarks
+	{
+		get => _editor.RespectPlacedMarks;
+		set
+		{
+			_editor.RespectPlacedMarks = value;
+			OnBoardChanged();
+		}
+	}
+
+	protected override void OnInitialized() => _validation = _editor.Validate();
+
+	private void NewBoard()
+	{
+		_editor.Reset(_newSize);
+		_analysisWarnings = Array.Empty<string>();
+		OnBoardChanged();
+	}
+
+	private void ClearMarks()
+	{
+		_editor.ClearMarks();
+		OnBoardChanged();
+	}
+
+	private void OnBoardChanged()
+	{
+		_editor.ClearResult();
+		_result = null;
+		_error = null;
+		_validation = _editor.Validate();
+	}
+
+	private async Task SolveAsync()
+	{
+		_busy = true;
+		_error = null;
+		_result = null;
+		try
+		{
+			var outcome = await Api.SolveAsync(_editor.ToRequest());
+			if (outcome.Puzzle is { } puzzle)
+			{
+				_result = puzzle;
+				_editor.ShowSolution(puzzle);
+			}
+			else
+			{
+				_error = outcome.Problem!.Message;
+				_editor.ShowConflicts(outcome.Problem.ConflictingCells);
+			}
+		}
+		catch (HttpRequestException ex)
+		{
+			Logger.LogWarning(ex, "Solve request to {BaseAddress} failed", Api.BaseAddress);
+			_error = $"Could not reach the SudokuBreaker API at {Api.BaseAddress}. Is it running?";
+		}
+		finally
+		{
+			_busy = false;
+		}
+	}
+
+	private async Task OnScreenshotSelectedAsync(InputFileChangeEventArgs e)
+	{
+		_error = null;
+		_analysisWarnings = Array.Empty<string>();
+		if (e.File.Size > MaxScreenshotBytes)
+		{
+			_error = $"The screenshot is too large. The maximum size is {MaxScreenshotBytes / (1024 * 1024)} MB.";
+			return;
+		}
+
+		_analyzing = true;
+		try
+		{
+			await using var stream = e.File.OpenReadStream(MaxScreenshotBytes);
+			using var buffer = new MemoryStream();
+			await stream.CopyToAsync(buffer);
+			_screenshot = buffer.ToArray();
+			_screenshotName = e.File.Name;
+			_screenshotType = e.File.ContentType;
+			_crop = null;
+			_detectedBounds = null;
+		}
+		catch (IOException ex)
+		{
+			Logger.LogWarning(ex, "Reading the uploaded screenshot failed");
+			_error = "The screenshot could not be read. Try again.";
+			_analyzing = false;
+			return;
+		}
+
+		if (_cropper is not null && _fileInput?.Element is { } input)
+		{
+			await _cropper.ShowAsync(input);
+		}
+
+		await AnalyzeCurrentAsync();
+	}
+
+	private async Task SetManualCropAsync(bool manual)
+	{
+		if (_manualCrop == manual)
+		{
+			return;
+		}
+
+		_manualCrop = manual;
+		if (manual)
+		{
+			// Start from the detected board so a small adjustment is enough.
+			_crop ??= _detectedBounds;
+			await ShowOutlineAsync();
+		}
+		else
+		{
+			_crop = null;
+			await AnalyzeCurrentAsync();
+		}
+	}
+
+	private async Task OnCropChangedAsync(PixelRectangle crop)
+	{
+		_crop = crop;
+		await AnalyzeCurrentAsync();
+	}
+
+	private async Task AnalyzeCurrentAsync()
+	{
+		if (_screenshot is null)
+		{
+			return;
+		}
+
+		_analyzing = true;
+		_error = null;
+		_analysisWarnings = Array.Empty<string>();
+		try
+		{
+			using var stream = new MemoryStream(_screenshot, writable: false);
+			var crop = _manualCrop ? _crop : null;
+			var outcome = await Api.AnalyzeAsync(stream, _screenshotName, _screenshotType, crop);
+			if (outcome.Analysis is { } analysis)
+			{
+				_editor.Load(analysis.Regions, analysis.Marks);
+				_newSize = analysis.Size;
+				_detectedBounds = analysis.GridBounds;
+				OnBoardChanged();
+
+				var warnings = analysis.Warnings.ToList();
+				var cats = analysis.Marks.Count(m => m.Mark == CellMark.Cat);
+				var crosses = analysis.Marks.Count(m => m.Mark == CellMark.Crossed);
+				if (cats + crosses > 0)
+				{
+					warnings.Add($"Found {cats} cat(s) and {crosses} cross(es) on the board. " +
+						(_editor.RespectPlacedMarks ? "They will be kept when solving." : "Tick \"Respect cats and crosses\" to keep them."));
+				}
+
+				_analysisWarnings = warnings;
+			}
+			else
+			{
+				_error = outcome.Problem!.Message;
+			}
+		}
+		catch (HttpRequestException ex)
+		{
+			Logger.LogWarning(ex, "Analyze request to {BaseAddress} failed", Api.BaseAddress);
+			_error = $"Could not reach the SudokuBreaker API at {Api.BaseAddress}. Is it running?";
+		}
+		finally
+		{
+			_analyzing = false;
+		}
+
+		await ShowOutlineAsync();
+	}
+
+	private Task ShowOutlineAsync() =>
+		_cropper?.ShowRectangleAsync(_manualCrop ? _crop : _detectedBounds) ?? Task.CompletedTask;
+
+	private static string ToolLabel(EditorTool tool) => tool switch
+	{
+		EditorTool.Paint => "🎨 Paint",
+		EditorTool.Cat => "🐱 Cat",
+		EditorTool.Cross => "✕ Cross",
+		EditorTool.Erase => "🧽 Erase",
+		_ => tool.ToString()
+	};
+}

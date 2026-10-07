@@ -15,6 +15,7 @@ builder.Services.AddOpenApi();
 
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<DomainExceptionHandler>();
+builder.Services.AddExceptionHandler<ImageRecognitionExceptionHandler>();
 
 builder.Services.AddCors(options => options.AddPolicy(WebCorsPolicy, policy => policy
 	.WithOrigins(builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? Array.Empty<string>())

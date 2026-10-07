@@ -1,0 +1,32 @@
+.solver-layout {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2rem;
+    align-items: flex-start;
+}
+
+.controls-panel {
+    flex: 1 1 18rem;
+    max-width: 28rem;
+}
+
+.palette {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+}
+
+.swatch {
+    width: 2.4rem;
+    height: 2.4rem;
+    border: 2px solid rgba(0, 0, 0, 0.25);
+    border-radius: 6px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #222;
+}
+
+.swatch.selected {
+    border-color: #000;
+    box-shadow: 0 0 0 3px #258cfb;
+}

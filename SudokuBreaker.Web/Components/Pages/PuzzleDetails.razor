@@ -1,0 +1,80 @@
+@page "/puzzles/{Id:guid}"
+@rendermode InteractiveServer
+@inject PuzzleApiClient Api
+@inject ILogger<PuzzleDetails> Logger
+
+<PageTitle>Puzzle · SudokuBreaker</PageTitle>
+
+<h1>Puzzle</h1>
+
+@if (_error is not null)
+{
+    <div class="alert alert-danger" role="alert">@_error</div>
+}
+else if (_loading)
+{
+    <p><em>Loading…</em></p>
+}
+else if (_puzzle is null)
+{
+    <div class="alert alert-warning">This puzzle does not exist. <a href="history">Back to history</a>.</div>
+}
+else
+{
+    <div class="d-flex flex-wrap gap-4 align-items-start">
+        <BoardGrid Editor="_editor" Interactive="false" />
+
+        <dl class="row mb-0" style="max-width: 32rem">
+            <dt class="col-5">Status</dt>
+            <dd class="col-7">
+                <span class="badge @(_puzzle.IsSolved ? "text-bg-success" : "text-bg-secondary")">@_puzzle.Status</span>
+            </dd>
+            <dt class="col-5">Size</dt>
+            <dd class="col-7">@_puzzle.Size × @_puzzle.Size</dd>
+            <dt class="col-5">Respected marks</dt>
+            <dd class="col-7">@_puzzle.Marks.Count</dd>
+            <dt class="col-5">Created</dt>
+            <dd class="col-7">@_puzzle.CreatedAt.ToLocalTime().ToString("g")</dd>
+            <dt class="col-5">Solve time</dt>
+            <dd class="col-7">@(_puzzle.SolveDurationMs is { } ms ? $"{ms:0.##} ms" : "—")</dd>
+            <dt class="col-5">Fingerprint</dt>
+            <dd class="col-7"><code class="text-break">@_puzzle.Fingerprint</code></dd>
+        </dl>
+    </div>
+
+    <p class="mt-3"><a href="history">← Back to history</a></p>
+}
+
+@code {
+    private readonly BoardEditor _editor = new();
+    private PuzzleResponse? _puzzle;
+    private bool _loading = true;
+    private string? _error;
+
+    [Parameter]
+    public Guid Id { get; set; }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _loading = true;
+        _error = null;
+        try
+        {
+            _puzzle = await Api.GetByIdAsync(Id);
+            if (_puzzle is not null)
+            {
+                _editor.Load(_puzzle.Regions, _puzzle.Marks);
+                _editor.ShowSolution(_puzzle);
+            }
+        }
+        catch (HttpRequestException ex)
+        {
+            Logger.LogWarning(ex, "Puzzle request to {BaseAddress} failed", Api.BaseAddress);
+            _error = $"Could not reach the SudokuBreaker API at {Api.BaseAddress}. Is it running?";
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+}

@@ -1,0 +1,95 @@
+<div class="meow-board @(Interactive ? "interactive" : null)"
+     style="--board-size: @Editor.Size"
+     role="grid"
+     aria-label="MeowDoku board"
+     @onmouseup="StopDrag"
+     @onmouseleave="StopDrag">
+    @for (var row = 0; row < Editor.Size; row++)
+    {
+        var r = row;
+        <div class="meow-row" role="row">
+            @for (var column = 0; column < Editor.Size; column++)
+            {
+                var c = column;
+                var mark = Editor.MarkAt(r, c);
+                var solutionCat = Editor.IsSolutionCat(r, c);
+                <div class="@CellClass(r, c)"
+                     role="gridcell"
+                     title="@CellTitle(r, c)"
+                     style="background-color: @RegionPalette.ColorOf(Editor.RegionAt(r, c))"
+                     @onmousedown="() => StartDrag(r, c)"
+                     @onmouseenter="() => Drag(r, c)"
+                     @onmousedown:preventDefault="true">
+                    @if (mark == CellMark.Cat || solutionCat)
+                    {
+                        <svg class="cat @(mark == CellMark.Cat ? "given" : "solved")" viewBox="0 0 100 100" role="img" aria-label="cat">
+                            <path fill="#1f1d24" d="M12 52 L15 6 L46 28 Z M88 52 L85 6 L54 28 Z" />
+                            <path fill="#f4a7b9" d="M21 36 L22 18 L36 28 Z M79 36 L78 18 L64 28 Z" />
+                            <ellipse cx="50" cy="57" rx="43" ry="36" fill="#1f1d24" />
+                            <path fill="#ffffff" d="M50 32 C45 32 42 42 41 52 C30 54 18 64 21 77 C25 89 39 93 50 93 C61 93 75 89 79 77 C82 64 70 54 59 52 C58 42 55 32 50 32 Z" />
+                            <circle cx="32" cy="55" r="9.5" fill="#ffffff" />
+                            <circle cx="68" cy="55" r="9.5" fill="#ffffff" />
+                            <circle cx="34" cy="56" r="6" fill="#141217" />
+                            <circle cx="70" cy="56" r="6" fill="#141217" />
+                            <circle cx="32" cy="53.5" r="2" fill="#ffffff" />
+                            <circle cx="68" cy="53.5" r="2" fill="#ffffff" />
+                            <path fill="#f08aa0" d="M45.5 66 L54.5 66 L50 71.5 Z" />
+                            <path fill="none" stroke="#1f1d24" stroke-width="2.2" stroke-linecap="round" d="M50 71.5 Q50 77 44.5 77 M50 71.5 Q50 77 55.5 77" />
+                        </svg>
+                    }
+                    else if (mark == CellMark.Crossed)
+                    {
+                        <svg class="cross" viewBox="0 0 100 100" role="img" aria-label="crossed">
+                            <path d="M27 27 L73 73 M73 27 L27 73" />
+                        </svg>
+                    }
+                </div>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    private bool _dragging;
+
+    [Parameter, EditorRequired]
+    public BoardEditor Editor { get; set; } = default!;
+
+    [Parameter]
+    public bool Interactive { get; set; } = true;
+
+    [Parameter]
+    public EventCallback Changed { get; set; }
+
+    private async Task StartDrag(int row, int column)
+    {
+        if (!Interactive)
+        {
+            return;
+        }
+
+        _dragging = true;
+        if (Editor.Apply(row, column))
+        {
+            await Changed.InvokeAsync();
+        }
+    }
+
+    private async Task Drag(int row, int column)
+    {
+        if (Interactive && _dragging && Editor.ApplyDrag(row, column))
+        {
+            await Changed.InvokeAsync();
+        }
+    }
+
+    private void StopDrag() => _dragging = false;
+
+    private string CellClass(int row, int column)
+    {
+        return Editor.IsConflict(row, column) ? "meow-cell conflict" : "meow-cell";
+    }
+
+    private string CellTitle(int row, int column) =>
+        $"Row {row + 1}, column {column + 1} ({RegionPalette.NameOf(Editor.RegionAt(row, column))})";
+}
