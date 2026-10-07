@@ -68,7 +68,7 @@ SudokuBreaker/
 These shape the design. Changing any of them affects several parts of the code.
 
 1. **Rules:** a standard MeowDoku board has N regions, one cat per row, column and region, and cats may not touch in any of the 8 directions.
-2. **Board size:** 5 ≤ N ≤ 12 (`Board.MinSize`/`MaxSize`, `GridDetector`, `BoardEditor`). The solver uses `int` bitmasks, so N must stay ≤ 31.
+2. **Board size:** 5 ≤ N ≤ 12 (`Board.MinSize`/`MaxSize`, `GridDetector`, `BoardEditor`).
 3. **Region IDs** are any non-negative integers with exactly N distinct values. They are **renumbered by first appearance** for fingerprints and recognition output.
 4. **Marks:** `Cat` and `Crossed` are hints the user already placed. They are only used when `RespectPlacedMarks = true`. Otherwise they are dropped before fingerprinting and storage.
 5. **One solution is enough.** The solver returns the first valid placement and does not check that it is unique.

@@ -28,7 +28,7 @@ Domain  ←  Application  ←  Infrastructure  ←  API          Web ──HTTP�
 
 ## Domain invariants
 
-- `Board`: 5 ≤ N ≤ 12, square, region ids ≥ 0, exactly N distinct ids. Contiguity is not enforced. The solver uses `int` bitmasks, so N must stay ≤ 31.
+- `Board`: 5 ≤ N ≤ 12, square, region ids ≥ 0, exactly N distinct ids. Contiguity is not enforced.
 - `PlacedMarks.EnsureValidFor(board)`: marks inside the board; given cats don't share a row, column or region and don't touch. Conflicts surface as `conflictingCells` in the API ProblemDetails.
 - `Puzzle` state: `Created → Solved | Unsolvable`, once.
 - `BoardFingerprint` = SHA-256 of `v1;{N};{regions renumbered by first appearance};{sorted marks}`. Marks count only when `RespectPlacedMarks` is true. **Changing the format invalidates stored fingerprints** – bump the `v1` prefix and plan a migration.

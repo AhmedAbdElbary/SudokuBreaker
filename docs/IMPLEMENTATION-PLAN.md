@@ -18,7 +18,7 @@ Build a website for solving MeowDoku. The user uploads a screenshot, optionally 
 - Value objects: CellPosition, RegionId, CellMark (None/Cat/Crossed), Board, PlacedMarks, Solution.
 - BoardFingerprint: renumber regions in order of first appearance (row by row), add the marks when they are respected, then SHA-256 to a hex string.
 - Puzzle aggregate and PuzzleStatus. Domain exceptions: InvalidBoardException, InvalidPlacedMarksException, InvalidSolutionException.
-- IMeowDokuSolver, implemented as BacktrackingMeowDokuSolver (bitmasks, tries the most constrained region first, honors given marks).
+- IMeowDokuSolver, implemented as BacktrackingMeowDokuSolver (occupancy arrays, tries the most constrained region first, honors given marks).
 - IPuzzleRepository interface.
 - Remove the draft SudokuCell, SudokuGrid and SudokuCellContent classes.
 

@@ -129,6 +129,8 @@ DomainException                      → HTTP 400
 
 ### 3.4 Solver – `BacktrackingMeowDokuSolver`
 
+Full workflow diagrams (Mermaid): [SudokuBreaker.Domain/Services/BACKTRACKING-MRV-SOLVER.md](../SudokuBreaker.Domain/Services/BACKTRACKING-MRV-SOLVER.md).
+
 ```
 Solve(board, marks):
   marks.EnsureValidFor(board)             // throws on conflicting givens
@@ -138,7 +140,7 @@ Solve(board, marks):
 ```
 
 `SearchState` keeps:
-- `_usedRows`, `_usedColumns`, `_usedRegions`: **bitmasks** (`int`), so the occupancy check costs O(1).
+- `_rowHasCat`, `_columnHasCat`, `_regionHasCat`: `bool[]` **occupancy arrays**, so the occupancy check costs O(1).
 - `_touchingCats[r,c]`: a counter of nearby cats, increased or decreased in a 3×3 window by `UpdateNeighbours`. A cell can take a cat only while its counter is 0.
 - `_crossed[r,c]`: cells the user crossed out.
 - `_regionCells[i]`: the cells belonging to each region.

@@ -52,14 +52,14 @@ Domain  ←  Application  ←  Infrastructure  ←  API          Web ──HTTP�
 - `Solution.Create`: exactly N cats, one per row, column and region, none adjacent (8-neighborhood).
 - `Puzzle`: `Created → Solved | Unsolvable` only, once.
 - `BoardFingerprint`: SHA-256 of `v1;{N};{regions renumbered by first appearance};{sorted marks}`. Marks are only included when `RespectPlacedMarks` is true. **Changing the canonical format invalidates all stored fingerprints.** Bump the `v1` prefix and plan a migration if you must change it.
-- The solver uses `int` bitmasks, so N must stay ≤ 31.
+- The solver tracks row, column and region occupancy with `bool[]` arrays; there is no solver-side size cap beyond `Board.MaxSize`.
 
 ## 5. Where things live
 
 | Task | File(s) |
 |---|---|
 | Game rules / validation | `SudokuBreaker.Domain/Models/*.cs` |
-| Solver algorithm | `SudokuBreaker.Domain/Services/BacktrackingMeowDokuSolver.cs` |
+| Solver algorithm | `SudokuBreaker.Domain/Services/BacktrackingMeowDokuSolver.cs` (workflow: `BACKTRACKING-MRV-SOLVER.md` in the same folder) |
 | Solve use case + caching | `SudokuBreaker.Application/Puzzles/Commands/SolvePuzzleHandler.cs` |
 | DTOs / mapping | `SudokuBreaker.Application/Puzzles/Dtos/PuzzleDtos.cs`, `PuzzleMapper.cs` |
 | Screenshot contracts | `SudokuBreaker.Application/Screenshots/*.cs` |
