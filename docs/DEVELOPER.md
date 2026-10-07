@@ -295,7 +295,8 @@ dotnet out/web/SudokuBreaker.Web.dll
 - **Handlers** are plain classes registered in `AddApplication()`. There is no MediatR.
 - **Image pinning:** keep ImageSharp on 3.1.x.
 - **Code style:** file-scoped namespaces are **not** used. The existing files use block namespaces. Some files use tabs (API, Infrastructure DI) and others spaces; match the file you edit. Add XML doc comments on public types and members, as existing code does.
-- **Branching:** work on `develop`. `origin` = https://github.com/AhmedAbdElbary/SudokuBreaker.
+- **UI theme:** all shared colors, radii, shadows and motion live as `--sb-*` custom properties in `SudokuBreaker.Web/wwwroot/app.css` (region colors are `--sb-region-0..11`, read through `RegionPalette.CssColorOf`). Use these tokens instead of hard-coded colors. The board is flat (2D, no shadows). Labels, buttons and other UI text are not selectable. Layouts must work from 320 px wide phones upward; hover effects go inside `@media (hover: hover)`. The solution reveal replays whenever `BoardEditor.SolutionVersion` changes, and `prefers-reduced-motion` turns animations off globally.
+- **Branching:** work on `develop`.
 - **Before pushing:** `dotnet build SudokuBreaker.slnx` with 0 warnings, and `dotnet test SudokuBreaker.slnx` all green.
 
 ---

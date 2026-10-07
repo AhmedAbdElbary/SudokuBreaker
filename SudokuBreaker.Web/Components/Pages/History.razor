@@ -5,7 +5,11 @@
 
 <PageTitle>History · SudokuBreaker</PageTitle>
 
-<h1>History</h1>
+<header class="sb-page-header">
+    <span class="sb-eyebrow">🗂️ Your puzzles</span>
+    <h1>History</h1>
+    <p class="sb-lead mb-0">Every board you solve is saved. Solving the same board again returns the stored result instantly.</p>
+</header>
 
 @if (_error is not null)
 {
@@ -13,41 +17,57 @@
 }
 else if (_puzzles is null)
 {
-    <p><em>Loading…</em></p>
+    <div class="history-grid" aria-busy="true" aria-label="Loading history">
+        @for (var i = 0; i < 6; i++)
+        {
+            <div class="history-card skeleton" aria-hidden="true"></div>
+        }
+    </div>
 }
 else if (_puzzles.Count == 0)
 {
-    <p>No puzzles yet. <a href="">Solve one</a>.</p>
+    <div class="sb-card sb-empty">
+        <span class="sb-empty-icon" aria-hidden="true">🐈‍⬛</span>
+        <h2 class="h4 mt-2">No puzzles yet</h2>
+        <p class="text-body-secondary">Paint a board or upload a screenshot to get started.</p>
+        <a class="btn btn-primary" href="">Solve one</a>
+    </div>
 }
 else
 {
-    <table class="table table-hover align-middle">
-        <thead>
-            <tr>
-                <th>When</th>
-                <th>Size</th>
-                <th>Status</th>
-                <th>Marks</th>
-                <th>Solve time</th>
-                <th></th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (var puzzle in _puzzles)
-            {
-                <tr>
-                    <td>@puzzle.CreatedAt.ToLocalTime().ToString("g")</td>
-                    <td>@puzzle.Size × @puzzle.Size</td>
-                    <td>
-                        <span class="badge @(puzzle.IsSolved ? "text-bg-success" : "text-bg-secondary")">@puzzle.Status</span>
-                    </td>
-                    <td>@(puzzle.Marks.Count == 0 ? "—" : puzzle.Marks.Count.ToString())</td>
-                    <td>@(puzzle.SolveDurationMs is { } ms ? $"{ms:0.##} ms" : "—")</td>
-                    <td><a href="puzzles/@puzzle.Id">Details</a></td>
-                </tr>
-            }
-        </tbody>
-    </table>
+    <ul class="history-stats" aria-label="Summary">
+        <li><strong>@_puzzles.Count</strong> puzzles</li>
+        <li><strong>@_puzzles.Count(p => p.IsSolved)</strong> solved</li>
+        <li><strong>@_puzzles.Count(p => p.IsUnsolvable)</strong> unsolvable</li>
+    </ul>
+
+    <ul class="history-grid">
+        @for (var index = 0; index < _puzzles.Count; index++)
+        {
+            var puzzle = _puzzles[index];
+            <li class="sb-animate-in" style="--i: @Math.Min(index, 12)">
+                <a class="history-card" href="puzzles/@puzzle.Id">
+                    <BoardThumbnail Puzzle="puzzle" />
+                    <div class="history-meta">
+                        <div class="d-flex justify-content-between align-items-center gap-2">
+                            <span class="history-size">@puzzle.Size × @puzzle.Size</span>
+                            <span class="sb-status @(puzzle.IsSolved ? "solved" : "unsolvable")">@puzzle.Status</span>
+                        </div>
+                        <div class="history-details">
+                            <span>@puzzle.CreatedAt.ToLocalTime().ToString("g")</span>
+                            <span>
+                                @(puzzle.SolveDurationMs is { } ms ? $"{ms:0.##} ms" : "—")
+                                @if (puzzle.Marks.Count > 0)
+                                {
+                                    <text> · @puzzle.Marks.Count marks</text>
+                                }
+                            </span>
+                        </div>
+                    </div>
+                </a>
+            </li>
+        }
+    </ul>
 }
 
 @code {

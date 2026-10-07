@@ -1,15 +1,22 @@
 .meow-board {
-    --cell-size: min(3rem, calc((100vw - 4rem) / var(--board-size)));
-    --cell-gap: max(3px, calc(var(--cell-size) * 0.1));
+    /* Space the board may use; the cell size is derived so N cells, gaps and padding always fit. */
+    --board-room: calc(100vw - 2.5rem);
+    --cell-size: min(3rem, calc(var(--board-room) / (var(--board-size) * 1.1 + 0.4)));
+    --cell-gap: max(2px, calc(var(--cell-size) * 0.1));
+    --reveal-start: 350ms;
+    position: relative;
     display: inline-flex;
     flex-direction: column;
     gap: var(--cell-gap);
+    max-width: 100%;
     padding: calc(var(--cell-gap) * 1.6);
-    background: #ffffff;
-    border-radius: 14px;
-    box-shadow: 0 2px 10px rgba(122, 82, 74, 0.12);
+    background: var(--sb-surface);
+    border: 2px solid var(--sb-border);
+    border-radius: var(--sb-radius-lg);
     user-select: none;
-    touch-action: none;
+    -webkit-user-select: none;
+    isolation: isolate;
+    overflow: hidden;
 }
 
 .meow-row {
@@ -18,6 +25,7 @@
 }
 
 .meow-cell {
+    position: relative;
     width: var(--cell-size);
     height: var(--cell-size);
     display: flex;
@@ -25,50 +33,182 @@
     justify-content: center;
     font-size: calc(var(--cell-size) * 0.6);
     line-height: 1;
-    border-radius: calc(var(--cell-size) * 0.12);
+    border-radius: calc(var(--cell-size) * 0.18);
     box-sizing: border-box;
     padding: 0;
-    overflow: hidden;
+    transition: filter 0.18s, background-color 0.25s;
+}
+
+.meow-board.interactive {
+    touch-action: none;
 }
 
 .interactive .meow-cell {
     cursor: pointer;
 }
 
-.interactive .meow-cell:hover {
-    filter: brightness(0.92);
+@media (hover: hover) {
+    .interactive .meow-cell:hover {
+        filter: brightness(1.08) saturate(1.1);
+    }
 }
 
 .meow-cell.conflict {
-    box-shadow: inset 0 0 0 3px #c0392b;
+    outline: 3px solid var(--sb-danger);
+    outline-offset: -3px;
+    animation: shake 0.45s var(--sb-ease-out);
 }
 
 .cat,
 .cross {
     display: block;
     flex: none;
+    position: relative;
+    z-index: 1;
 }
 
 .cat {
     width: 84%;
     height: 84%;
-    filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.25));
 }
 
-.cat.solved {
-    animation: pop 0.25s ease-out;
+.cat.given {
+    animation: pop 0.3s var(--sb-ease-bounce);
 }
 
 .cross {
     width: 100%;
     height: 100%;
     fill: none;
-    stroke: #ffffff;
+    stroke: var(--sb-cross);
     stroke-width: 13;
     stroke-linecap: round;
+    stroke-dasharray: 140;
+    animation: draw 0.3s var(--sb-ease-out);
+}
+
+/* Solution reveal -----------------------------------------------------------
+   1. A scan line sweeps the board.
+   2. Cells without a cat dim slightly in a diagonal wave.
+   3. Each cat drops in row by row (like the solver placing them) with a ripple.
+   4. When the last cat lands the board frame lights up in region colors.
+   -------------------------------------------------------------------------- */
+
+.scan-line {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 35%;
+    z-index: 2;
+    pointer-events: none;
+    background: rgba(255, 255, 255, 0.4);
+    transform: translateX(-120%) skewX(-12deg);
+    animation: scan 0.9s var(--sb-ease-out) 80ms both;
+}
+
+.meow-cell.settled {
+    animation: settle 0.5s var(--sb-ease-out) both;
+    animation-delay: calc((var(--row) + var(--col)) * 25ms);
+}
+
+.meow-cell.solution {
+    z-index: 1;
+}
+
+.meow-cell.solution::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    outline: 3px solid rgba(255, 255, 255, 0);
+    animation: ripple 0.8s var(--sb-ease-out) both;
+    animation-delay: calc(var(--reveal-start) + var(--row) * var(--sb-reveal-step) + 120ms);
+    pointer-events: none;
+}
+
+.cat.solved {
+    animation: drop-in 0.55s var(--sb-ease-bounce) both, purr 2.8s ease-in-out infinite;
+    animation-delay: calc(var(--reveal-start) + var(--row) * var(--sb-reveal-step)),
+                     calc(var(--reveal-start) + var(--board-size) * var(--sb-reveal-step) + 600ms + var(--row) * 90ms);
+    transform-origin: 50% 90%;
+}
+
+.meow-board.solved::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    padding: 3px;
+    background: conic-gradient(from var(--sb-angle, 0deg), var(--sb-region-0), var(--sb-region-3), var(--sb-region-5), var(--sb-region-1), var(--sb-region-4), var(--sb-region-8), var(--sb-region-7), var(--sb-region-0));
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    opacity: 0;
+    animation: frame-in 0.6s ease-out both, spin 6s linear infinite;
+    animation-delay: calc(var(--reveal-start) + var(--board-size) * var(--sb-reveal-step) + 200ms), 0s;
+}
+
+@property --sb-angle {
+    syntax: "<angle>";
+    initial-value: 0deg;
+    inherits: false;
 }
 
 @keyframes pop {
     from { transform: scale(0.3); opacity: 0; }
     to { transform: scale(1); opacity: 1; }
+}
+
+@keyframes draw {
+    from { stroke-dashoffset: 140; }
+    to { stroke-dashoffset: 0; }
+}
+
+@keyframes drop-in {
+    0% { transform: translateY(-140%) scale(0.6) rotate(-14deg); opacity: 0; }
+    60% { transform: translateY(6%) scale(1.08, 0.92) rotate(4deg); opacity: 1; }
+    80% { transform: translateY(-4%) scale(0.97, 1.03) rotate(-2deg); }
+    100% { transform: none; opacity: 1; }
+}
+
+@keyframes purr {
+    0%, 100% { transform: rotate(0deg) scale(1); }
+    50% { transform: rotate(-3deg) scale(1.04); }
+}
+
+@keyframes ripple {
+    0% { outline-color: rgba(255, 255, 255, 0.95); outline-offset: 0; }
+    100% { outline-color: rgba(255, 255, 255, 0); outline-offset: calc(var(--cell-size) * 0.4); }
+}
+
+@media (min-width: 641px) {
+    .meow-board {
+        /* Leave room for the sidebar and the article padding. */
+        --board-room: calc(100vw - 250px - 4rem);
+    }
+}
+
+@keyframes settle {
+    from { filter: none; }
+    to { filter: saturate(0.75) brightness(0.97); }
+}
+
+@keyframes scan {
+    to { transform: translateX(420%) skewX(-12deg); }
+}
+
+@keyframes frame-in {
+    to { opacity: 1; }
+}
+
+@keyframes spin {
+    to { --sb-angle: 360deg; }
+}
+
+@keyframes shake {
+    0%, 100% { transform: none; }
+    20% { transform: translateX(-3px); }
+    40% { transform: translateX(3px); }
+    60% { transform: translateX(-2px); }
+    80% { transform: translateX(2px); }
 }

@@ -1,0 +1,31 @@
+.thumb {
+    display: grid;
+    grid-template-columns: repeat(var(--board-size), 1fr);
+    gap: 2px;
+    width: 100%;
+    aspect-ratio: 1;
+    padding: 4px;
+    background: var(--sb-surface);
+    border-radius: var(--sb-radius-sm);
+}
+
+.thumb-cell {
+    position: relative;
+    border-radius: 3px;
+}
+
+.thumb-cell.cat::after {
+    content: "";
+    position: absolute;
+    inset: 22%;
+    border-radius: 50%;
+    background: var(--sb-cat);
+    box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.85);
+    animation: thumb-pop 0.4s var(--sb-ease-bounce) both;
+    animation-delay: calc(250ms + var(--row) * 50ms);
+}
+
+@keyframes thumb-pop {
+    from { transform: scale(0); }
+    to { transform: scale(1); }
+}

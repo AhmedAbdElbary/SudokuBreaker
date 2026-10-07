@@ -27,6 +27,15 @@ namespace SudokuBreaker.Web.Board
 
         public static string NameOf(int region) => Entries[Normalize(region)].Name;
 
+        /// <summary>
+        /// CSS value that reads the region color from the theme (<c>--sb-region-N</c> in app.css) with a hex fallback.
+        /// </summary>
+        public static string CssColorOf(int region)
+        {
+            var index = Normalize(region);
+            return $"var(--sb-region-{index}, {Entries[index].Color})";
+        }
+
         private static int Normalize(int region) => ((region % Count) + Count) % Count;
     }
 }

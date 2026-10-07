@@ -1,0 +1,24 @@
+<div class="thumb" style="--board-size: @_editor.Size" aria-hidden="true">
+    @for (var row = 0; row < _editor.Size; row++)
+    {
+        for (var column = 0; column < _editor.Size; column++)
+        {
+            var cat = _editor.IsSolutionCat(row, column) || _editor.MarkAt(row, column) == CellMark.Cat;
+            <span class="thumb-cell @(cat ? "cat" : null)"
+                  style="background-color: @RegionPalette.CssColorOf(_editor.RegionAt(row, column)); --row: @row"></span>
+        }
+    }
+</div>
+
+@code {
+    private readonly BoardEditor _editor = new();
+
+    [Parameter, EditorRequired]
+    public PuzzleResponse Puzzle { get; set; } = default!;
+
+    protected override void OnParametersSet()
+    {
+        _editor.Load(Puzzle.Regions, Puzzle.Marks);
+        _editor.ShowSolution(Puzzle);
+    }
+}

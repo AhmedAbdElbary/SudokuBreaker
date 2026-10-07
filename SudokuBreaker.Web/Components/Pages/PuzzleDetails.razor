@@ -5,7 +5,10 @@
 
 <PageTitle>Puzzle · SudokuBreaker</PageTitle>
 
-<h1>Puzzle</h1>
+<header class="sb-page-header">
+    <span class="sb-eyebrow">🧩 Stored puzzle</span>
+    <h1>Puzzle</h1>
+</header>
 
 @if (_error is not null)
 {
@@ -24,10 +27,10 @@ else
     <div class="d-flex flex-wrap gap-4 align-items-start">
         <BoardGrid Editor="_editor" Interactive="false" />
 
-        <dl class="row mb-0" style="max-width: 32rem">
+        <dl class="row mb-0 sb-card sb-animate-in" style="max-width: 32rem; --i: 3">
             <dt class="col-5">Status</dt>
             <dd class="col-7">
-                <span class="badge @(_puzzle.IsSolved ? "text-bg-success" : "text-bg-secondary")">@_puzzle.Status</span>
+                <span class="sb-status @(_puzzle.IsSolved ? "solved" : "unsolvable")">@_puzzle.Status</span>
             </dd>
             <dt class="col-5">Size</dt>
             <dd class="col-7">@_puzzle.Size × @_puzzle.Size</dd>

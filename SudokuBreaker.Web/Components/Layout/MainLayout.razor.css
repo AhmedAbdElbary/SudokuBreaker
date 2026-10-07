@@ -9,12 +9,28 @@ main {
 }
 
 .sidebar {
-    background-image: linear-gradient(180deg, rgb(5, 39, 103) 0%, #3a0647 70%);
+    position: relative;
+    background:
+        linear-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px) 0 0 / 1.5rem 1.5rem,
+        linear-gradient(90deg, rgba(255, 255, 255, 0.045) 1px, transparent 1px) 0 0 / 1.5rem 1.5rem,
+        linear-gradient(rgba(255, 255, 255, 0.08) 2px, transparent 2px) 0 0 / 4.5rem 4.5rem,
+        linear-gradient(90deg, rgba(255, 255, 255, 0.08) 2px, transparent 2px) 0 0 / 4.5rem 4.5rem,
+        linear-gradient(180deg, var(--sb-night-2) 0%, var(--sb-night) 75%);
+}
+
+.sidebar::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0 0;
+    height: 6px;
+    background: linear-gradient(90deg, var(--sb-region-0), var(--sb-region-3), var(--sb-region-5), var(--sb-region-1), var(--sb-region-4), var(--sb-region-8), var(--sb-region-7));
 }
 
 .top-row {
-    background-color: #f7f7f7;
-    border-bottom: 1px solid #d6d5d5;
+    background-color: rgba(251, 247, 255, 0.75);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--sb-border);
     justify-content: flex-end;
     height: 3.5rem;
     display: flex;
@@ -25,10 +41,12 @@ main {
         white-space: nowrap;
         margin-left: 1.5rem;
         text-decoration: none;
+        font-weight: 700;
+        color: var(--sb-ink-soft);
     }
 
     .top-row ::deep a:hover, .top-row ::deep .btn-link:hover {
-        text-decoration: underline;
+        color: var(--sb-primary-strong);
     }
 
     .top-row ::deep a:first-child {
@@ -44,11 +62,28 @@ main {
     .top-row ::deep a, .top-row ::deep .btn-link {
         margin-left: 0;
     }
+
+    .top-row, article {
+        padding-left: 1rem !important;
+        padding-right: 1rem !important;
+    }
+
+    .top-row {
+        height: 2.75rem;
+        font-size: 0.9rem;
+    }
 }
 
 @media (min-width: 641px) {
     .page {
         flex-direction: row;
+    }
+
+    .sidebar::after {
+        inset: 0 0 0 auto;
+        width: 4px;
+        height: auto;
+        background: linear-gradient(180deg, var(--sb-region-0), var(--sb-region-3), var(--sb-region-5), var(--sb-region-1), var(--sb-region-4), var(--sb-region-8), var(--sb-region-7));
     }
 
     .sidebar {
@@ -78,7 +113,8 @@ main {
 
 #blazor-error-ui {
     color-scheme: light only;
-    background: lightyellow;
+    background: var(--sb-warning-soft);
+    color: var(--sb-ink);
     bottom: 0;
     box-shadow: 0 -1px 2px rgba(0, 0, 0, 0.2);
     box-sizing: border-box;

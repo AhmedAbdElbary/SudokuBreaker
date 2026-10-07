@@ -1,0 +1,116 @@
+.history-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    margin: 0 0 1.25rem;
+    padding: 0;
+    list-style: none;
+}
+
+.history-stats li {
+    padding: 0.35rem 0.9rem;
+    font-size: 0.9rem;
+    color: var(--sb-ink-soft);
+    background: var(--sb-surface);
+    border: 1px solid var(--sb-border);
+    border-radius: 999px;
+}
+
+.history-stats strong {
+    color: var(--sb-ink);
+}
+
+.history-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 13.5rem), 1fr));
+    gap: 1.25rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.history-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    height: 100%;
+    padding: 0.75rem;
+    color: inherit;
+    text-decoration: none;
+    background: var(--sb-surface);
+    border: 1px solid var(--sb-border);
+    border-radius: var(--sb-radius-lg);
+    box-shadow: var(--sb-shadow-sm);
+    transition: transform 0.25s var(--sb-ease-out), box-shadow 0.25s var(--sb-ease-out), border-color 0.25s;
+}
+
+@media (hover: hover) {
+    .history-card:hover {
+        transform: translateY(-4px) rotate(-0.4deg);
+        box-shadow: var(--sb-shadow-hover);
+        border-color: rgba(var(--sb-primary-rgb), 0.35);
+        color: inherit;
+    }
+}
+
+.history-card:focus-visible {
+    border-color: rgba(var(--sb-primary-rgb), 0.35);
+    color: inherit;
+}
+
+.history-card:active {
+    transform: scale(0.98);
+}
+
+@media (max-width: 575.98px) {
+    .history-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.75rem;
+    }
+
+    .history-card {
+        padding: 0.5rem;
+        border-radius: var(--sb-radius);
+    }
+
+    .history-size {
+        font-size: 1rem;
+    }
+
+    .history-details {
+        font-size: 0.75rem;
+    }
+
+    .history-card.skeleton {
+        min-height: 12rem;
+    }
+}
+
+.history-card:focus-visible {
+    outline: 3px solid rgba(var(--sb-primary-rgb), 0.5);
+    outline-offset: 2px;
+}
+
+.history-meta {
+    padding: 0 0.25rem 0.25rem;
+}
+
+.history-size {
+    font-size: 1.1rem;
+    font-weight: 800;
+}
+
+.history-details {
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+    margin-top: 0.35rem;
+    font-size: 0.82rem;
+    color: var(--sb-ink-soft);
+}
+
+.history-card.skeleton {
+    min-height: 17rem;
+    background: linear-gradient(110deg, var(--sb-surface-2) 30%, var(--sb-surface) 50%, var(--sb-surface-2) 70%) 0 0 / 200% 100%;
+    animation: sb-shimmer 1.4s linear infinite;
+}

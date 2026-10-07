@@ -49,6 +49,13 @@ namespace SudokuBreaker.Web.Board
 
         public bool IsConflict(int row, int column) => _conflicts.Contains(new CellPosition(row, column));
 
+        /// <summary>
+        /// Increases every time a solution is shown so the UI can replay the reveal animation.
+        /// </summary>
+        public int SolutionVersion { get; private set; }
+
+        public bool HasSolution => _solutionCats.Count > 0;
+
         public bool HasMarks => Marks().Any();
 
         /// <summary>
@@ -205,6 +212,11 @@ namespace SudokuBreaker.Web.Board
             foreach (var cat in puzzle.Cats)
             {
                 _solutionCats.Add(cat);
+            }
+
+            if (_solutionCats.Count > 0)
+            {
+                SolutionVersion++;
             }
         }
 

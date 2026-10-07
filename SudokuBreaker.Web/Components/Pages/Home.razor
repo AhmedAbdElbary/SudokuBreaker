@@ -5,18 +5,26 @@
 
 <PageTitle>Solve · SudokuBreaker</PageTitle>
 
-<h1>Solve a MeowDoku</h1>
-<p class="text-muted">
-	Paint the colored regions, optionally place cats (🐱) or crosses (✕) that are already on your board, then solve.
-	One cat per row, column and color; cats may not touch, not even diagonally.
-</p>
+<header class="sb-page-header home-hero">
+	<span class="sb-eyebrow">🐾 MeowDoku solver</span>
+	<h1>Solve a MeowDoku</h1>
+	<p class="sb-lead mb-0">
+		Paint the colored regions, optionally place cats (🐱) or crosses (✕) that are already on your board, then solve.
+	</p>
+	<ul class="rule-chips" aria-label="Rules">
+		<li style="--i: 1">1 cat per row</li>
+		<li style="--i: 2">1 cat per column</li>
+		<li style="--i: 3">1 cat per color</li>
+		<li style="--i: 4">Cats never touch</li>
+	</ul>
+</header>
 
 <div class="solver-layout">
-	<section class="board-panel">
+	<section class="board-panel sb-animate-in" style="--i: 2">
 		<BoardGrid Editor="_editor" Changed="OnBoardChanged" />
 	</section>
 
-	<section class="controls-panel">
+	<section class="controls-panel sb-card sb-animate-in" style="--i: 4">
 		<div class="mb-3">
 			<label class="form-label" for="screenshot">Screenshot</label>
 			<InputFile @ref="_fileInput" id="screenshot" class="form-control" accept="image/png,image/jpeg,image/webp,image/bmp,image/gif"
@@ -88,7 +96,7 @@
 						var r = region;
 						<button type="button"
 								class="swatch @(_editor.SelectedRegion == r ? "selected" : null)"
-								style="background-color: @RegionPalette.ColorOf(r)"
+								style="background-color: @RegionPalette.CssColorOf(r)"
 								title="@RegionPalette.NameOf(r) (@_editor.CellCount(r) cells)"
 								aria-label="@RegionPalette.NameOf(r)"
 								@onclick="() => _editor.SelectedRegion = r">
@@ -110,7 +118,7 @@
 		</p>
 
 		<div class="d-flex gap-2 flex-wrap mb-3">
-			<button class="btn btn-success" type="button" disabled="@(_busy || _validation.Count > 0)" @onclick="SolveAsync">
+			<button class="btn btn-success solve-btn" type="button" disabled="@(_busy || _validation.Count > 0)" @onclick="SolveAsync">
 				@if (_busy)
 				{
 					<span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
@@ -132,25 +140,28 @@
 
 		@if (_result is not null)
 		{
-			<div class="alert @(_result.IsSolved ? "alert-success" : "alert-secondary") py-2" role="status">
-				@if (_result.IsSolved)
-				{
-					<strong>Solved!</strong>
-				}
-				else
-				{
-					<strong>No solution exists for this board.</strong>
-				}
-				<div class="small mt-1">
-					@if (_result.FromCache)
+			<div @key="_result.Id" class="result-card @(_result.IsSolved ? "solved" : "unsolvable")" role="status">
+				<span class="result-icon" aria-hidden="true">@(_result.IsSolved ? "😺" : "😿")</span>
+				<div>
+					@if (_result.IsSolved)
 					{
-						<span>Returned from history (already solved before).</span>
+						<strong>Solved! @_result.Cats.Count cats placed.</strong>
 					}
-					else if (_result.SolveDurationMs is { } ms)
+					else
 					{
-						<span>Solved in @ms.ToString("0.##") ms.</span>
+						<strong>No solution exists for this board.</strong>
 					}
-					<a class="ms-1" href="puzzles/@_result.Id">Details</a>
+					<div class="small mt-1">
+						@if (_result.FromCache)
+						{
+							<span>Returned from history (already solved before).</span>
+						}
+						else if (_result.SolveDurationMs is { } ms)
+						{
+							<span>Solved in @ms.ToString("0.##") ms.</span>
+						}
+						<a class="ms-1" href="puzzles/@_result.Id">Details</a>
+					</div>
 				</div>
 			</div>
 		}

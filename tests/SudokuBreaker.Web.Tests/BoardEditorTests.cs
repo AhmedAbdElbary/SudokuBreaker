@@ -119,6 +119,38 @@ namespace SudokuBreaker.Web.Tests
             Assert.False(editor.IsConflict(1, 2));
         }
 
+        [Fact]
+        public void Showing_a_solution_bumps_the_version_so_the_reveal_replays()
+        {
+            var editor = new BoardEditor(5);
+            Assert.False(editor.HasSolution);
+            var before = editor.SolutionVersion;
+
+            editor.ShowSolution(Puzzle(cats: new[] { new CellPosition(0, 0) }));
+            editor.ShowSolution(Puzzle(cats: new[] { new CellPosition(0, 0) }));
+
+            Assert.True(editor.HasSolution);
+            Assert.Equal(before + 2, editor.SolutionVersion);
+        }
+
+        [Fact]
+        public void Unsolvable_result_does_not_bump_the_version()
+        {
+            var editor = new BoardEditor(5);
+
+            editor.ShowSolution(Puzzle(PuzzleResponse.UnsolvableStatus));
+
+            Assert.False(editor.HasSolution);
+            Assert.Equal(0, editor.SolutionVersion);
+        }
+
+        [Fact]
+        public void Region_css_color_reads_the_theme_variable_with_a_fallback()
+        {
+            Assert.Equal($"var(--sb-region-3, {RegionPalette.ColorOf(3)})", RegionPalette.CssColorOf(3));
+            Assert.Equal(RegionPalette.CssColorOf(0), RegionPalette.CssColorOf(RegionPalette.Count));
+        }
+
         internal static PuzzleResponse Puzzle(
             string status = PuzzleResponse.SolvedStatus,
             IReadOnlyList<CellPosition>? cats = null) =>

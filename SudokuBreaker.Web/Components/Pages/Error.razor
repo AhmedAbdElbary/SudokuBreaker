@@ -3,20 +3,24 @@
 
 <PageTitle>Error · SudokuBreaker</PageTitle>
 
-<h1 class="text-danger">Something went wrong</h1>
-<p>SudokuBreaker couldn't finish your request. Your puzzles and history are safe.</p>
+<div class="sb-card sb-empty">
+    <span class="sb-empty-icon" aria-hidden="true">😿</span>
+    <h1 class="h2 mt-2">Something went wrong</h1>
+    <p>SudokuBreaker couldn't finish your request. Your puzzles and history are safe.</p>
 
-@if (ShowRequestId)
-{
-    <p>
-        <strong>Request ID:</strong> <code>@RequestId</code>
+    @if (ShowRequestId)
+    {
+        <p>
+            <strong>Request ID:</strong> <code>@RequestId</code>
+        </p>
+        <p class="text-body-secondary small">Include this ID if you report the problem. It matches the entry in the server logs.</p>
+    }
+
+    <p class="mb-0">
+        <a class="btn btn-primary" href="">Back to the solver</a>
+        <a class="btn btn-outline-secondary ms-2" href="history">View history</a>
     </p>
-    <p class="text-muted small">Include this ID if you report the problem. It matches the entry in the server logs.</p>
-}
-
-<p>
-    <a href="">Back to the solver</a> · <a href="history">View history</a>
-</p>
+</div>
 
 @code{
     [CascadingParameter]
