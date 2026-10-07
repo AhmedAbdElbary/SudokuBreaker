@@ -66,6 +66,12 @@ namespace SudokuBreaker.Domain.Models
         public bool HasCatAt(CellPosition position) => _catLookup.Contains(position);
 
         /// <summary>
+        /// Rebuilds a solution that was validated before being stored.
+        /// </summary>
+        internal static Solution Restore(IEnumerable<CellPosition> cats) =>
+            new Solution(cats.OrderBy(p => p.Row).ThenBy(p => p.Column).ToArray());
+
+        /// <summary>
         /// Final mark of a cell: a cat, or crossed for every other cell.
         /// </summary>
         public CellMark MarkAt(CellPosition position) => HasCatAt(position) ? CellMark.Cat : CellMark.Crossed;

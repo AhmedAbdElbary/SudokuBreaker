@@ -1,4 +1,8 @@
 <Solution>
+  <Folder Name="/Tests/">
+    <Project Path="tests/SudokuBreaker.Application.Tests/SudokuBreaker.Application.Tests.csproj" />
+    <Project Path="tests/SudokuBreaker.Domain.Tests/SudokuBreaker.Domain.Tests.csproj" />
+  </Folder>
   <Project Path="SudokuBreaker.API/SudokuBreaker.Api.csproj" />
   <Project Path="SudokuBreaker.Application/SudokuBreaker.Application.csproj" />
   <Project Path="SudokuBreaker.Domain/SudokuBreaker.Domain.csproj" />
