@@ -6,6 +6,7 @@ This file gives AI agents (Copilot, Codex, Claude, Cursor, etc.) everything they
 - Setup, ops and known issues: [docs/DEVELOPER.md](docs/DEVELOPER.md)
 - Detailed code and test reference: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 - Implementation plan and phase history: [docs/IMPLEMENTATION-PLAN.md](docs/IMPLEMENTATION-PLAN.md)
+- Condensed GitHub Copilot instructions: [.github/copilot-instructions.md](.github/copilot-instructions.md) (keep in sync with this file)
 
 ---
 
@@ -92,6 +93,10 @@ curl.exe http://localhost:5232/api/puzzles/history
 curl.exe -F "image=@C:\path\shot.png;type=image/png" http://localhost:5232/api/puzzles/analyze
 curl.exe -F "image=@C:\path\shot.png;type=image/png" -F cropX=40 -F cropY=200 -F cropWidth=300 -F cropHeight=300 http://localhost:5232/api/puzzles/analyze
 
+# Full stack in containers (API + Web + SQLite volume)
+docker compose up --build -d                                       # Web :5244, API :5232
+docker compose down
+
 # EF migration
 dotnet ef migrations add <Name> --project SudokuBreaker.Infrastructure --startup-project SudokuBreaker.API --output-dir Persistence/Migrations
 ```
@@ -124,7 +129,7 @@ dotnet ef migrations add <Name> --project SudokuBreaker.Infrastructure --startup
 
 ## 9. Known issues and pitfalls (read before "fixing" things)
 
-- `SudokuBreaker.API/Dockerfile` refers to `SudokuBreaker.API.csproj` / `.dll`, but the real names are `SudokuBreaker.Api.*`. It also only copies the API csproj before restore. It is broken on Linux.
+- Docker: both Dockerfiles use the **repo root as build context** (`docker compose up --build`). If you add a project reference to the API, add its `.csproj` `COPY` line before `dotnet restore` in `SudokuBreaker.API/Dockerfile`. The Web image must stay free of backend projects.
 - Many recent files are uncommitted (`git status`). Don't run `git clean` or `git checkout -- .`.
 - Recognition is validated only on synthetic screenshots. `MarkClassifier` detects **dark** crosses, but the real game draws **white** crosses on colored tiles. Treat recognition changes as tuning work and add tests with `ScreenshotBuilder`.
 - Board painting uses mouse events, so touch is unsupported.

@@ -1,30 +1,34 @@
-# See https://aka.ms/customizecontainer to learn how to customize your debug container and how Visual Studio uses this Dockerfile to build your images for faster debugging.
+# SudokuBreaker HTTP API (solver, screenshot analysis, SQLite history).
+# Build context is the repository root:
+#   docker build -f SudokuBreaker.API/Dockerfile -t sudokubreaker-api .
 
-# This stage is used when running from VS in fast mode (Default for Debug configuration)
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS base
-USER $APP_UID
 WORKDIR /app
+RUN mkdir -p /app/data && chown -R $APP_UID /app/data
+USER $APP_UID
+ENV ASPNETCORE_HTTP_PORTS=8080 \
+	ConnectionStrings__SudokuBreaker="Data Source=/app/data/sudokubreaker.db"
 EXPOSE 8080
-EXPOSE 8081
+VOLUME ["/app/data"]
 
-
-# This stage is used to build the service project
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 ARG BUILD_CONFIGURATION=Release
 WORKDIR /src
-COPY ["SudokuBreaker.API/SudokuBreaker.API.csproj", "SudokuBreaker.API/"]
-RUN dotnet restore "./SudokuBreaker.API/SudokuBreaker.API.csproj"
-COPY . .
-WORKDIR "/src/SudokuBreaker.API"
-RUN dotnet build "./SudokuBreaker.API.csproj" -c $BUILD_CONFIGURATION -o /app/build
+COPY ["SudokuBreaker.Domain/SudokuBreaker.Domain.csproj", "SudokuBreaker.Domain/"]
+COPY ["SudokuBreaker.Application/SudokuBreaker.Application.csproj", "SudokuBreaker.Application/"]
+COPY ["SudokuBreaker.Infrastructure/SudokuBreaker.Infrastructure.csproj", "SudokuBreaker.Infrastructure/"]
+COPY ["SudokuBreaker.API/SudokuBreaker.Api.csproj", "SudokuBreaker.API/"]
+RUN dotnet restore "SudokuBreaker.API/SudokuBreaker.Api.csproj"
+COPY SudokuBreaker.Domain/ SudokuBreaker.Domain/
+COPY SudokuBreaker.Application/ SudokuBreaker.Application/
+COPY SudokuBreaker.Infrastructure/ SudokuBreaker.Infrastructure/
+COPY SudokuBreaker.API/ SudokuBreaker.API/
 
-# This stage is used to publish the service project to be copied to the final stage
 FROM build AS publish
 ARG BUILD_CONFIGURATION=Release
-RUN dotnet publish "./SudokuBreaker.API.csproj" -c $BUILD_CONFIGURATION -o /app/publish /p:UseAppHost=false
+RUN dotnet publish "SudokuBreaker.API/SudokuBreaker.Api.csproj" -c $BUILD_CONFIGURATION --no-restore -o /app/publish /p:UseAppHost=false
 
-# This stage is used in production or when running from VS in regular mode (Default when not using the Debug configuration)
 FROM base AS final
 WORKDIR /app
 COPY --from=publish /app/publish .
-ENTRYPOINT ["dotnet", "SudokuBreaker.API.dll"]
+ENTRYPOINT ["dotnet", "SudokuBreaker.Api.dll"]

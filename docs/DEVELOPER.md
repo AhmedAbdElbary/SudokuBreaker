@@ -29,9 +29,9 @@ The backend follows layered DDD: `Domain` ← `Application` ← `Infrastructure`
 | ORM | EF Core SQLite (`Microsoft.EntityFrameworkCore.Sqlite`) | 10.0.12 | Applies migrations automatically at startup. |
 | EF tooling | `Microsoft.EntityFrameworkCore.Design` | 10.0.12 | Referenced by the API project (startup project for migrations). |
 | Imaging | `SixLabors.ImageSharp` | **3.1.12 (pinned)** | 4.x shows commercial-license build warnings. Do not upgrade without a license review. |
-| UI | Blazor Web App, Interactive Server render mode | 10.0 | SignalR circuit. Bootstrap 5 (template `wwwroot/lib`). |
+| UI | Blazor Web App, Interactive Server render mode | 10.0 | SignalR circuit. Bootstrap 5 (only `bootstrap.min.css` is shipped in `wwwroot/lib`). |
 | JS interop | ES module `wwwroot/js/cropper.js` | — | Custom drag-to-crop. No third-party JS. |
-| Containers | `Microsoft.VisualStudio.Azure.Containers.Tools.Targets` | 1.24.2-preview.1 | API Dockerfile (see known issues). |
+| Containers | Docker multi-stage images + Docker Compose | — | `SudokuBreaker.API/Dockerfile`, `SudokuBreaker.Web/Dockerfile`, root `docker-compose.yml` (§6.6). |
 | Tests | xUnit 2.9.3, xunit.runner.visualstudio 3.1.4, Microsoft.NET.Test.Sdk 17.14.1, coverlet.collector 6.0.4 | — | 4 test projects. |
 
 No other third-party runtime packages are used. The Domain project has **no package references at all**.
@@ -49,13 +49,14 @@ SudokuBreaker/
 ├─ SudokuBreaker.API/             # HTTP adapter (project file: SudokuBreaker.Api.csproj)
 │   ├─ Dockerfile
 │   └─ SudokuBreaker.API.http     # manual request samples
-├─ SudokuBreaker.Web/             # Blazor UI
+├─ SudokuBreaker.Web/             # Blazor UI (+ Dockerfile)
 ├─ tests/
 │   ├─ SudokuBreaker.Domain.Tests/
 │   ├─ SudokuBreaker.Application.Tests/
 │   ├─ SudokuBreaker.Infrastructure.Tests/   (Fixtures/ optional real screenshots)
 │   └─ SudokuBreaker.Web.Tests/
 ├─ docs/                          # DEVELOPER.md, ARCHITECTURE.md, IMPLEMENTATION-PLAN.md
+├─ docker-compose.yml             # API + Web + SQLite volume
 ├─ README.md
 └─ AGENTS.md
 ```
@@ -86,7 +87,7 @@ These shape the design. Changing any of them affects several parts of the code.
 - **One of:** Visual Studio 2026 / 2022 17.13+ (for `.slnx`), VS Code + C# Dev Kit, or just the CLI.
 - **Free ports:** 5232 (API http), 7000 (API https), 5244 (Web http), 7001 (Web https).
 - **Optional:** HTTPS dev certificate (`dotnet dev-certs https --trust`) if you use the `https` profiles.
-- **Optional:** Docker Desktop, for the API container (see known issues first).
+- **Optional:** Docker Desktop (or Docker Engine with Compose v2), to run the whole stack in containers (§6.6).
 
 No database server is needed. SQLite is embedded, and the file is created on first start.
 
@@ -169,6 +170,28 @@ Expected: **108 tests**, all passing (Domain 45 · Application 26 · Web 19 · I
 
 Optional: copy a real level-337 screenshot to `tests/SudokuBreaker.Infrastructure.Tests/Fixtures/level337.png` (or `.jpg`) to turn on the real-image recognition test. Without it, that test passes without asserting anything.
 
+### 6.6 Docker Compose
+
+```powershell
+docker compose up --build -d     # build and start API + Web
+docker compose logs -f           # follow logs
+docker compose down              # stop (keeps the database volume)
+docker compose down -v           # stop and delete the database volume
+```
+
+Open http://localhost:5244. The API is also published on http://localhost:5232 for curl, the `.http` file and smoke checks.
+
+| Service | Image / Dockerfile | Container port | Host port (default) | Notes |
+|---|---|---|---|---|
+| `api` | `SudokuBreaker.API/Dockerfile` | 8080 | `${API_PORT:-5232}` | SQLite at `/app/data/sudokubreaker.db` in the named volume `sudokubreaker-data`. Migrations run at startup. |
+| `web` | `SudokuBreaker.Web/Dockerfile` | 8080 | `${WEB_PORT:-5244}` | `Api__BaseUrl=http://api:8080/` (Compose network). Starts after `api`. |
+
+- SQLite is embedded, so there is no separate database container. The volume is the only stateful dependency.
+- Both containers run as the non-root `app` user and listen on HTTP only. Put a TLS-terminating reverse proxy in front for public use (§7.4).
+- `ASPNETCORE_ENVIRONMENT` defaults to `Production`, so the OpenAPI document is not mapped. Run `$env:ASPNETCORE_ENVIRONMENT="Development"; docker compose up -d` to enable it.
+- Change host ports with `$env:WEB_PORT=8080; $env:API_PORT=8081; docker compose up -d`, or put them in a `.env` file next to `docker-compose.yml`.
+- Single images: `docker build -f SudokuBreaker.API/Dockerfile -t sudokubreaker-api .` (the build context is always the repo root).
+
 ---
 
 ## 7. Running on a server
@@ -210,7 +233,7 @@ dotnet out/web/SudokuBreaker.Web.dll
 - **IIS:** install the ASP.NET Core Hosting Bundle for .NET 10, create two sites/app pools, enable the WebSocket Protocol feature for the Web site, and give the API app pool identity write access to the SQLite folder.
 - **Linux + systemd + Nginx/YARP:** run each app as a service behind a reverse proxy, and forward `Upgrade`/`Connection` headers for the Web app.
 - **Azure App Service:** two apps (or the API as an internal app). Turn on WebSockets and ARR affinity for the Web app. Put SQLite on persistent storage (`/home`), or move to a server database (see §9).
-- **Containers:** fix the Dockerfile first (§8). The Web project has no Dockerfile yet.
+- **Containers:** use the two Dockerfiles or `docker-compose.yml` (§6.6). Mount persistent storage at `/app/data` for the API, and keep the API on the internal network.
 
 ### 7.4 Reverse proxy notes
 - Behind TLS-terminating proxies, add `ForwardedHeaders` middleware so `UseHttpsRedirection`/HSTS work correctly. It is **not configured yet**.
@@ -222,15 +245,13 @@ dotnet out/web/SudokuBreaker.Web.dll
 
 | # | Issue | Impact | Workaround / fix |
 |---|---|---|---|
-| 1 | **Dockerfile name mismatch.** `SudokuBreaker.API/Dockerfile` copies `SudokuBreaker.API.csproj` and runs `SudokuBreaker.API.dll`, but the files are `SudokuBreaker.Api.csproj` / `SudokuBreaker.Api.dll`. It also only copies the API csproj before restore, so the referenced projects are missing. | The container build fails on case-sensitive filesystems (Linux). | Change the names to `Api` and copy all referenced `*.csproj` files before `dotnet restore`. |
-| 2 | No Dockerfile or compose file for the Web app. | Can't containerize the full stack yet. | Add a Web Dockerfile and a `docker-compose.yml` with `Api__BaseUrl`. |
-| 3 | Many recent files are **not committed** (screenshot recognition, Web UI, new tests). | Work could be lost. | Review and commit on `develop`. |
-| 4 | Board painting uses **mouse** events (`onmousedown`/`onmouseenter`). | Drag painting does not work on touch devices. | Switch to pointer events. |
-| 5 | Recognition is tested only with **generated** screenshots (`ScreenshotBuilder`). | Thresholds may need tuning for real devices, themes or compression. | Add real screenshots to `Fixtures/` and adjust `MarkClassifier`/`BoardLocator` constants. |
-| 6 | Cat detection (`MarkClassifier`) depends on fixed brightness thresholds. | Unusual cat skins or effects (e.g. the golden fish animation) can be misread. | Check suggestions before solving, and tune the thresholds. |
-| 7 | `UseHttpsRedirection` warning on `http` profiles. | Log noise only. | Use the `https` profile or configure the HTTPS port. |
-| 8 | The SQLite path is relative to the working directory. | The DB lands in different folders depending on how the API is launched. | Use an absolute path in production. |
-| 9 | The solver has no timeout other than request cancellation. | Very hard 12×12 inputs could use a lot of CPU. | Add a time budget or `CancellationTokenSource` with a timeout in `SolvePuzzleHandler`. |
+| 1 | Many recent files are **not committed** (screenshot recognition, Web UI, new tests). | Work could be lost. | Review and commit on `develop`. |
+| 2 | Board painting uses **mouse** events (`onmousedown`/`onmouseenter`). | Drag painting does not work on touch devices. | Switch to pointer events. |
+| 3 | Recognition is tested only with **generated** screenshots (`ScreenshotBuilder`). | Thresholds may need tuning for real devices, themes or compression. | Add real screenshots to `Fixtures/` and adjust `MarkClassifier`/`BoardLocator` constants. |
+| 4 | Cat detection (`MarkClassifier`) depends on fixed brightness thresholds. | Unusual cat skins or effects (e.g. the golden fish animation) can be misread. | Check suggestions before solving, and tune the thresholds. |
+| 5 | `UseHttpsRedirection` warning on `http` profiles. | Log noise only. | Use the `https` profile or configure the HTTPS port. |
+| 6 | The SQLite path is relative to the working directory. | The DB lands in different folders depending on how the API is launched. | Use an absolute path in production. |
+| 7 | The solver has no timeout other than request cancellation. | Very hard 12×12 inputs could use a lot of CPU. | Add a time budget or `CancellationTokenSource` with a timeout in `SolvePuzzleHandler`. |
 
 ---
 
@@ -253,7 +274,7 @@ dotnet out/web/SudokuBreaker.Web.dll
 - [ ] No health checks (`/health`). Add `AddHealthChecks` (including a DB check) to both apps.
 - [ ] No structured logging, metrics or tracing. Add OpenTelemetry / Application Insights.
 - [ ] The Web → API `HttpClient` has no resilience. Add `Microsoft.Extensions.Http.Resilience` (retry, timeout, circuit breaker).
-- [ ] No solver time budget (see known issue 9).
+- [ ] No solver time budget (see known issue 7).
 - [ ] Blazor Server needs sticky sessions and WebSockets when scaled out. Consider Azure SignalR Service.
 - [ ] There is no CI pipeline yet. Add build + test + publish (GitHub Actions).
 

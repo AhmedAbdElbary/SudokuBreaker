@@ -4,7 +4,11 @@
     <File Path=".gitattributes" />
     <File Path=".gitignore" />
     <File Path="AGENTS.md" />
+    <File Path="docker-compose.yml" />
     <File Path="README.md" />
+  </Folder>
+  <Folder Name="/.github/">
+    <File Path=".github/copilot-instructions.md" />
   </Folder>
   <Folder Name="/docs/">
     <File Path="docs/ARCHITECTURE.md" />

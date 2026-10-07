@@ -102,6 +102,16 @@ Then open **http://localhost:5244**.
 
 In Visual Studio: right-click the solution → **Configure Startup Projects** → **Multiple startup projects** → set `SudokuBreaker.API` and `SudokuBreaker.Web` to **Start** → press **F5**.
 
+### With Docker
+
+With Docker installed, one command starts everything (API, Web app and a persistent database volume):
+
+```powershell
+docker compose up --build -d
+```
+
+Then open **http://localhost:5244**. Stop it with `docker compose down`.
+
 More detailed setup and deployment notes are in [docs/DEVELOPER.md](docs/DEVELOPER.md).
 
 ---

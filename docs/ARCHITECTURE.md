@@ -266,7 +266,7 @@ Stream ─► ImageSharp decode (Rgba32) ─► reject > 40 MP
 | `MarkClassifier` | Looks at the cell center (20 % margin). Dark = luma < min(110, bg−60); white = luma > max(220, bg+20). **Cat**: white share ≥ 15 % and dark share ≥ 3 %. **Cross**: dark share ≥ 5 %, white ≤ 5 %, ≥ 60 % of the dark pixels on the diagonals (band 14 % of the cell) | `CatWhiteShare=0.15`, `CatDarkShare=0.03`, `CrossDarkShare=0.05`, `CrossWhiteLimit=0.05`, `CrossDiagonalShare=0.6` |
 | `ImageSharpGridRecognizer` | Runs the whole pipeline, handles crop clamping and scaling, maps ImageSharp decode errors to `ImageRecognitionException`, adds a low-confidence warning | `MaxAnalysisSide=1600`, `MaxPixels=40_000_000`, `MinCropSide=40`, `LowConfidence=0.15` |
 
-> ⚠️ **Note:** the game draws **white** crosses (see the README screenshots), but `MarkClassifier` looks for **dark** diagonals, which matches the synthetic test images. Check real screenshots and extend the classifier to handle white crosses (bright diagonals with little dark content). See DEVELOPER.md known issues 5–6.
+> ⚠️ **Note:** the game draws **white** crosses (see the README screenshots), but `MarkClassifier` looks for **dark** diagonals, which matches the synthetic test images. Check real screenshots and extend the classifier to handle white crosses (bright diagonals with little dark content). See DEVELOPER.md known issues 3–4.
 
 ---
 
@@ -279,7 +279,7 @@ Stream ─► ImageSharp decode (Rgba32) ─► reject > 40 MP
 4. CORS policy `"Web"` from `Cors:AllowedOrigins`.
 5. `AddApplication()` + `AddInfrastructure(config)`.
 6. `MigrateDatabaseAsync()` **before** serving requests.
-7. `UseExceptionHandler` → `UseStatusCodePages` → (OpenAPI) → `UseHttpsRedirection` → `UseCors("Web")` → `UseAuthorization` → `MapControllers`.
+7. `UseExceptionHandler` → `UseStatusCodePages` → (OpenAPI) → `UseHttpsRedirection` → `UseCors("Web")` → `MapControllers`. There is no authentication/authorization middleware (see DEVELOPER.md §9).
 
 ### 6.2 `PuzzlesController` (`api/puzzles`)
 
@@ -340,7 +340,7 @@ Manual request samples: level 337 solve, solve with marks, conflicting marks (40
 ### 7.4 Components
 | Component | Route / role | Notes |
 |---|---|---|
-| `App.razor` | Root document | Bootstrap, `app.css`, scoped styles bundle, `ReconnectModal`, `blazor.web.js`. |
+| `App.razor` | Root document | Bootstrap (`bootstrap.min.css` only), `app.css`, scoped styles bundle, `favicon.svg`, `ReconnectModal`, `blazor.web.js`. |
 | `Routes.razor` | Router | `MainLayout` default. |
 | `Layout/MainLayout`, `NavMenu` | Shell | Nav links: **Solve** (`/`), **History** (`/history`). |
 | `Pages/Home.razor` | `/` (InteractiveServer) | Size selector, **New board**, tool buttons, palette with cell counts, "Respect marks" checkbox, **Solve**, status and warnings, screenshot `InputFile` (10 MB), `ImageCropper` with **Auto detect / Manual crop** and **Re-analyze**. It keeps the uploaded bytes in memory (`_screenshot`) so it can re-analyze without uploading again, and loads the detected regions and marks into the `BoardEditor`. |
@@ -348,7 +348,7 @@ Manual request samples: level 337 solve, solve with marks, conflicting marks (40
 | `Pages/PuzzleDetails.razor` | `/puzzles/{Id:guid}` | Read-only `BoardGrid` with the solution and metadata (fingerprint, timings, whether marks were respected). |
 | `Board/BoardGrid.razor` | Board renderer | Rounded tiles with gaps on a white card. Inline SVG **cat** (tuxedo face) and white **cross**. Conflict outline. Mouse down/enter/up for painting. CSS var `--board-size` sizes the cells. |
 | `Board/ImageCropper.razor` | Screenshot preview + crop | Imports `./js/cropper.js`, `DotNetObjectReference` callback `OnCropChanged` (ignored unless `Enabled`). `ShowAsync(inputRef)` previews the selected file through an object URL. `ShowRectangleAsync(rect)` draws the outline. `IAsyncDisposable` handles `JSDisconnectedException`. |
-| `Pages/Error`, `NotFound`, `Layout/ReconnectModal` | Template pages | |
+| `Pages/Error`, `NotFound`, `Layout/ReconnectModal` | Error page (non-Development, shows the request ID), 404 page (`/not-found`) and the Blazor Server reconnect dialog | Error and NotFound link back to the solver and history. |
 
 ### 7.5 `wwwroot/js/cropper.js`
 - State is kept per container in a `WeakMap`.

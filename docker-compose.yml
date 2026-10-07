@@ -1,0 +1,44 @@
+# Runs the full SudokuBreaker stack:
+#   api  - HTTP API with the solver, screenshot analysis and the embedded SQLite database (persisted in a volume)
+#   web  - Blazor Server UI that calls the API on the internal network
+#
+# Usage (from the repository root):
+#   docker compose up --build -d
+#   open http://localhost:5244
+#
+# Override host ports with environment variables, e.g. WEB_PORT=8080 API_PORT=8081 docker compose up -d
+
+name: sudokubreaker
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: SudokuBreaker.API/Dockerfile
+    image: sudokubreaker-api
+    environment:
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Production}
+      ConnectionStrings__SudokuBreaker: Data Source=/app/data/sudokubreaker.db
+      Cors__AllowedOrigins__0: http://localhost:${WEB_PORT:-5244}
+    ports:
+      - "${API_PORT:-5232}:8080"
+    volumes:
+      - sudokubreaker-data:/app/data
+    restart: unless-stopped
+
+  web:
+    build:
+      context: .
+      dockerfile: SudokuBreaker.Web/Dockerfile
+    image: sudokubreaker-web
+    environment:
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Production}
+      Api__BaseUrl: http://api:8080/
+    ports:
+      - "${WEB_PORT:-5244}:8080"
+    depends_on:
+      - api
+    restart: unless-stopped
+
+volumes:
+  sudokubreaker-data:
