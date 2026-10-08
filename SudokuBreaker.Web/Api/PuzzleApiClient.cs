@@ -61,6 +61,12 @@ namespace SudokuBreaker.Web.Api
             return history ?? new List<PuzzleResponse>();
         }
 
+        public async Task<SolverAlgorithms> GetAlgorithmsAsync(CancellationToken cancellationToken = default)
+        {
+            return await _http.GetFromJsonAsync<SolverAlgorithms>("api/puzzles/algorithms", JsonOptions, cancellationToken)
+                ?? throw new HttpRequestException("The API returned no solver algorithms.");
+        }
+
         public async Task<AnalyzeOutcome> AnalyzeAsync(
             Stream image,
             string fileName,

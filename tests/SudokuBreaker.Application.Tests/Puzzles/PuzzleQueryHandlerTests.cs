@@ -15,7 +15,7 @@ namespace SudokuBreaker.Application.Tests.Puzzles
 
         public PuzzleQueryHandlerTests()
         {
-            _solveHandler = new SolvePuzzleHandler(_repository, _repository, new CountingSolver(), _time);
+            _solveHandler = new SolvePuzzleHandler(_repository, _repository, CountingSolver.Catalog(new CountingSolver()), _time);
         }
 
         [Fact]

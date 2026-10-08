@@ -10,7 +10,7 @@ For full details, read [AGENTS.md](../AGENTS.md), [docs/DEVELOPER.md](../docs/DE
 - API: ASP.NET Core controllers, ProblemDetails, OpenAPI (Development only), EF Core SQLite 10.0.12 with migrations applied at startup.
 - Web: Blazor Web App, **Interactive Server** render mode, Bootstrap 5 (`bootstrap.min.css` only), custom JS crop module `wwwroot/js/cropper.js`.
 - Imaging: **SixLabors.ImageSharp 3.1.12 – pinned. Never upgrade to 4.x** (commercial license).
-- Tests: xUnit 2.9.3. Baseline **108 passing** (Domain 45, Application 26, Web 19, Infrastructure 18). Build baseline **0 warnings, 0 errors**.
+- Tests: xUnit 2.9.3. Baseline **154 passing** (Domain 71, Application 41, Web 24, Infrastructure 18). Build baseline **0 warnings, 0 errors**.
 - Containers: `SudokuBreaker.API/Dockerfile`, `SudokuBreaker.Web/Dockerfile`, root `docker-compose.yml` (API :5232, Web :5244, SQLite in volume `sudokubreaker-data` at `/app/data`).
 
 ## Architecture rules (do not break)
@@ -19,7 +19,7 @@ For full details, read [AGENTS.md](../AGENTS.md), [docs/DEVELOPER.md](../docs/DE
 Domain  ←  Application  ←  Infrastructure  ←  API          Web ──HTTP──► API
 ```
 
-- **Domain** has no project or package references. It holds rules, value objects, the `Puzzle` aggregate, `BacktrackingMeowDokuSolver` and the repository interface.
+- **Domain** has no project or package references. It holds rules, value objects, the `Puzzle` aggregate, the solvers (`IMeowDokuSolver` implementations under `Services/Solvers/<Algorithm>/`) and the repository interface. Algorithm selection lives in `Application/Solvers/SolverCatalog` (configured by API `Solvers:Default`/`Solvers:Enabled`).
 - **Application** references Domain only. It holds plain handler classes (registered in `Application/DependencyInjection.cs`), DTOs and ports (`IUnitOfWork`, `IGridImageRecognizer`). **Do not add MediatR** or similar frameworks.
 - **Infrastructure** implements the ports (EF Core SQLite, ImageSharp recognizer).
 - **API** is a thin adapter: controllers, exception handlers, CORS, OpenAPI, startup migration.
@@ -31,7 +31,7 @@ Domain  ←  Application  ←  Infrastructure  ←  API          Web ──HTTP�
 - `Board`: 5 ≤ N ≤ 12, square, region ids ≥ 0, exactly N distinct ids. Contiguity is not enforced.
 - `PlacedMarks.EnsureValidFor(board)`: marks inside the board; given cats don't share a row, column or region and don't touch. Conflicts surface as `conflictingCells` in the API ProblemDetails.
 - `Puzzle` state: `Created → Solved | Unsolvable`, once.
-- `BoardFingerprint` = SHA-256 of `v1;{N};{regions renumbered by first appearance};{sorted marks}`. Marks count only when `RespectPlacedMarks` is true. **Changing the format invalidates stored fingerprints** – bump the `v1` prefix and plan a migration.
+- `BoardFingerprint` = SHA-256 of `v2;{algorithm};{N};{regions renumbered by first appearance};{sorted marks}`. Marks count only when `RespectPlacedMarks` is true. **Changing the format invalidates stored fingerprints** – bump the `v2` prefix and plan a migration.
 
 ## Error handling
 
@@ -66,6 +66,10 @@ Domain  ←  Application  ←  Infrastructure  ←  API          Web ──HTTP�
 - Tests must stay self-contained: no running API, database file or network.
 - Add tests for new behavior in the matching test project.
 
+## Implementation Plans
+
+- Always save implementation plans in `docs/Plans/` using the name format `NN-yyyyMMdd-<topic>-plan.md`, and keep them updated as steps complete.
+
 ## Commands (PowerShell, from repo root, one at a time)
 
 ```powershell
@@ -96,7 +100,7 @@ If a build fails with `MSB3027`/`MSB3021` (file locked), the apps are still runn
 ## Definition of done
 
 1. Build: 0 warnings, 0 errors.
-2. All tests pass; the count is ≥ 108 unless tests were removed on purpose.
+2. All tests pass; the count is ≥ 154 unless tests were removed on purpose.
 3. Layer rules hold; Domain still has no packages.
 4. Contract changes are mirrored in the Web models and client tests.
 5. User- or developer-visible changes are reflected in `README.md`, `docs/DEVELOPER.md`, `docs/ARCHITECTURE.md` and/or `AGENTS.md`.

@@ -37,6 +37,11 @@ namespace SudokuBreaker.Web.Board
 
         public bool RespectPlacedMarks { get; set; }
 
+        /// <summary>
+        /// Solver algorithm id to request; null lets the API use its default.
+        /// </summary>
+        public string? Algorithm { get; set; }
+
         public IReadOnlyCollection<CellPosition> SolutionCats => _solutionCats;
 
         public IReadOnlyCollection<CellPosition> Conflicts => _conflicts;
@@ -202,7 +207,8 @@ namespace SudokuBreaker.Web.Board
             }
 
             var marks = RespectPlacedMarks ? Marks().ToList() : null;
-            return new SolvePuzzleRequest(regions, marks, RespectPlacedMarks);
+            var algorithm = string.IsNullOrWhiteSpace(Algorithm) ? null : Algorithm;
+            return new SolvePuzzleRequest(regions, marks, RespectPlacedMarks, algorithm);
         }
 
         public void ShowSolution(PuzzleResponse puzzle)

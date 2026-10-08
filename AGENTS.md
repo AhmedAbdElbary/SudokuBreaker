@@ -5,7 +5,7 @@ This file gives AI agents (Copilot, Codex, Claude, Cursor, etc.) everything they
 - Public overview: [README.md](README.md)
 - Setup, ops and known issues: [docs/DEVELOPER.md](docs/DEVELOPER.md)
 - Detailed code and test reference: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
-- Implementation plan and phase history: [docs/IMPLEMENTATION-PLAN.md](docs/IMPLEMENTATION-PLAN.md)
+- Implementation plan and phase history: [docs/Plans/](docs/Plans/)
 - Condensed GitHub Copilot instructions: [.github/copilot-instructions.md](.github/copilot-instructions.md) (keep in sync with this file)
 
 ---
@@ -27,7 +27,7 @@ This file gives AI agents (Copilot, Codex, Claude, Cursor, etc.) everything they
 | Web URL (dev) | http://localhost:5244 (https 7001) |
 | Web → API config | `SudokuBreaker.Web/appsettings.json` → `Api:BaseUrl` = `http://localhost:5232/` |
 | DB | SQLite `Data Source=sudokubreaker.db` (relative to the API working directory). Migrations run automatically at API startup |
-| Test baseline | **108 passing** (Domain 45, Application 26, Web 19, Infrastructure 18) |
+| Test baseline | **154 passing** (Domain 71, Application 41, Web 24, Infrastructure 18) |
 | Build baseline | **0 warnings, 0 errors** |
 
 ## 3. Architecture rules (do not break)
@@ -51,7 +51,7 @@ Domain  ←  Application  ←  Infrastructure  ←  API          Web ──HTTP�
 - `PlacedMarks.EnsureValidFor(board)`: marks are inside the board, and the given cats don't share a row, column or region and don't touch. On failure, the `ConflictingCells` list goes to the API's `conflictingCells`.
 - `Solution.Create`: exactly N cats, one per row, column and region, none adjacent (8-neighborhood).
 - `Puzzle`: `Created → Solved | Unsolvable` only, once.
-- `BoardFingerprint`: SHA-256 of `v1;{N};{regions renumbered by first appearance};{sorted marks}`. Marks are only included when `RespectPlacedMarks` is true. **Changing the canonical format invalidates all stored fingerprints.** Bump the `v1` prefix and plan a migration if you must change it.
+- `BoardFingerprint`: SHA-256 of `v2;{algorithm};{N};{regions renumbered by first appearance};{sorted marks}`. Marks are only included when `RespectPlacedMarks` is true; each solver algorithm has its own cache entries. **Changing the canonical format invalidates all stored fingerprints.** Bump the `v2` prefix and plan a migration if you must change it.
 - The solver tracks row, column and region occupancy with `bool[]` arrays; there is no solver-side size cap beyond `Board.MaxSize`.
 
 ## 5. Where things live
@@ -59,7 +59,8 @@ Domain  ←  Application  ←  Infrastructure  ←  API          Web ──HTTP�
 | Task | File(s) |
 |---|---|
 | Game rules / validation | `SudokuBreaker.Domain/Models/*.cs` |
-| Solver algorithm | `SudokuBreaker.Domain/Services/BacktrackingMeowDokuSolver.cs` (workflow: `BACKTRACKING-MRV-SOLVER.md` in the same folder) |
+| Solver algorithms | `SudokuBreaker.Domain/Services/Solvers/<Algorithm>/` (`BacktrackingMrv`, `RowByRow`), contract `IMeowDokuSolver`, ids in `Models/SolverAlgorithm.cs` |
+| Algorithm selection / config | `SudokuBreaker.Application/Solvers/` (`SolverCatalog`, `SolverOptions`), API `appsettings.json` → `Solvers` |
 | Solve use case + caching | `SudokuBreaker.Application/Puzzles/Commands/SolvePuzzleHandler.cs` |
 | DTOs / mapping | `SudokuBreaker.Application/Puzzles/Dtos/PuzzleDtos.cs`, `PuzzleMapper.cs` |
 | Screenshot contracts | `SudokuBreaker.Application/Screenshots/*.cs` |
@@ -110,7 +111,7 @@ dotnet ef migrations add <Name> --project SudokuBreaker.Infrastructure --startup
 ## 7. Definition of done for any change
 
 1. `dotnet build SudokuBreaker.slnx` → **0 warnings, 0 errors** (warnings count as regressions).
-2. `dotnet test SudokuBreaker.slnx` → all tests pass. The count must be ≥ 108 unless tests were removed on purpose.
+2. `dotnet test SudokuBreaker.slnx` → all tests pass. The count must be ≥ 154 unless tests were removed on purpose.
 3. New behavior has tests in the matching test project (see the conventions below).
 4. Layer rules (§3) still hold. Domain still has no packages.
 5. Contract changes are mirrored in the Web models and client tests.
@@ -154,9 +155,9 @@ When asked to review or audit:
 
 ```jsonc
 // POST /api/puzzles/solve
-{ "regions": [[0,0,1,...], ...], "marks": [{ "row": 0, "column": 1, "mark": "Cat" | "Crossed" }], "respectPlacedMarks": true }
+{ "regions": [[0,0,1,...], ...], "marks": [{ "row": 0, "column": 1, "mark": "Cat" | "Crossed" }], "respectPlacedMarks": true, "algorithm": "backtracking-mrv" | null }
 // 200 | 422 →
-{ "id": "guid", "fingerprint": "64-hex", "status": "Solved" | "Unsolvable", "size": 9,
+{ "id": "guid", "fingerprint": "64-hex", "status": "Solved" | "Unsolvable", "size": 9, "algorithm": "backtracking-mrv",
   "regions": [[...]], "marks": [...], "cats": [{ "row": 0, "column": 3 }],
   "createdAt": "...", "solvedAt": "...", "solveDurationMs": 1.2, "fromCache": false }
 // 400 → ProblemDetails { title, detail, status, type, conflictingCells?: [{row,column}] }
@@ -168,6 +169,7 @@ When asked to review or audit:
   "isValidBoard": true, "warnings": [] }
 // 400 bad crop/no image · 413 >10 MB · 415 bad MIME · 422 not recognized
 
+// GET /api/puzzles/algorithms    → 200 { "default": "backtracking-mrv", "algorithms": [{ "id", "displayName" }] }
 // GET /api/puzzles/{id}          → 200 PuzzleDto | 404
 // GET /api/puzzles/history?count → 200 PuzzleDto[] (count clamped 1–100, default 20)
 ```

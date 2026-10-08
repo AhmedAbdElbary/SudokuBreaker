@@ -1,12 +1,16 @@
 using SudokuBreaker.Domain.Models;
 
-namespace SudokuBreaker.Domain.Services
+namespace SudokuBreaker.Domain.Services.Solvers.BacktrackingMrv
 {
     /// <summary>
     /// Backtracking solver that always fills the region with the fewest remaining candidates first.
     /// </summary>
     public sealed class BacktrackingMeowDokuSolver : IMeowDokuSolver
     {
+        public SolverAlgorithm Algorithm => SolverAlgorithm.BacktrackingMrv;
+
+        public string DisplayName => "Backtracking (fewest candidates first)";
+
         public Solution? Solve(Board board, PlacedMarks marks, CancellationToken cancellationToken = default)
         {
             ArgumentNullException.ThrowIfNull(board);

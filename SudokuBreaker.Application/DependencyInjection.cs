@@ -3,20 +3,31 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using SudokuBreaker.Application.Puzzles.Commands;
 using SudokuBreaker.Application.Puzzles.Queries;
 using SudokuBreaker.Application.Screenshots;
+using SudokuBreaker.Application.Solvers;
 using SudokuBreaker.Domain.Services;
+using SudokuBreaker.Domain.Services.Solvers.BacktrackingMrv;
+using SudokuBreaker.Domain.Services.Solvers.RowByRow;
 
 namespace SudokuBreaker.Application
 {
     public static class DependencyInjection
     {
-        public static IServiceCollection AddApplication(this IServiceCollection services)
+        /// <param name="solverOptions">Enabled and default algorithms; null enables every registered algorithm.</param>
+        public static IServiceCollection AddApplication(this IServiceCollection services, SolverOptions? solverOptions = null)
         {
             services.TryAddSingleton(TimeProvider.System);
+
+            // Register every algorithm here; configuration decides which ones clients can use.
             services.AddSingleton<IMeowDokuSolver, BacktrackingMeowDokuSolver>();
+            services.AddSingleton<IMeowDokuSolver, RowByRowBacktrackingSolver>();
+            services.AddSingleton(solverOptions ?? new SolverOptions());
+            services.AddSingleton<SolverCatalog>();
+
             services.AddScoped<SolvePuzzleHandler>();
             services.AddScoped<GetPuzzleByIdHandler>();
             services.AddScoped<GetPuzzleHistoryHandler>();
             services.AddScoped<AnalyzeScreenshotHandler>();
+            services.AddScoped<GetSolverAlgorithmsHandler>();
 
             return services;
         }

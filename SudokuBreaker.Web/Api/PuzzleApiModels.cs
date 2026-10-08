@@ -11,15 +11,18 @@ namespace SudokuBreaker.Web.Api
 
     public sealed record PlacedMark(int Row, int Column, CellMark Mark);
 
+    /// <param name="Algorithm">Solver algorithm id; null uses the API default.</param>
     public sealed record SolvePuzzleRequest(
         int[][] Regions,
         IReadOnlyList<PlacedMark>? Marks,
-        bool RespectPlacedMarks);
+        bool RespectPlacedMarks,
+        string? Algorithm = null);
 
     public sealed record PuzzleResponse(
         Guid Id,
         string Fingerprint,
         string Status,
+        string Algorithm,
         int Size,
         int[][] Regions,
         IReadOnlyList<PlacedMark> Marks,
@@ -35,6 +38,22 @@ namespace SudokuBreaker.Web.Api
         public bool IsSolved => Status == SolvedStatus;
 
         public bool IsUnsolvable => Status == UnsolvableStatus;
+    }
+
+    /// <param name="Id">Stable algorithm id sent in <see cref="SolvePuzzleRequest.Algorithm"/>.</param>
+    /// <param name="DisplayName">Human-readable name.</param>
+    public sealed record SolverAlgorithmOption(string Id, string DisplayName);
+
+    /// <summary>
+    /// Algorithms the API offers, and the one it uses when none is chosen.
+    /// </summary>
+    public sealed record SolverAlgorithms(string Default, IReadOnlyList<SolverAlgorithmOption> Algorithms)
+    {
+        /// <summary>
+        /// Display name for <paramref name="id"/>, or the id itself when it is not offered (e.g. disabled later).
+        /// </summary>
+        public string DisplayNameOf(string id) =>
+            Algorithms.FirstOrDefault(a => a.Id == id)?.DisplayName ?? id;
     }
 
     /// <summary>

@@ -1,7 +1,7 @@
 # MeowDoku Solver (SudokuBreaker) – Phased DDD Implementation
 
 > **Status:** all phases complete. This is the original plan, updated to match what was actually built.
-> **Related:** [README.md](../README.md) · [DEVELOPER.md](DEVELOPER.md) · [ARCHITECTURE.md](ARCHITECTURE.md) · [AGENTS.md](../AGENTS.md)
+> **Related:** [README.md](../../README.md) · [DEVELOPER.md](../DEVELOPER.md) · [ARCHITECTURE.md](../ARCHITECTURE.md) · [AGENTS.md](../../AGENTS.md)
 
 ## Understanding
 Build a website for solving MeowDoku. The user uploads a screenshot, optionally crops it by hand, and can choose whether cats/X marks already in the screenshot are kept. The server finds the color regions and the cell marks, and the user can fix them in an editable grid before solving. The backend places the cats (one per row, column and region, never touching, including diagonally). Results are stored in SQLite and looked up by a SHA-256 fingerprint of the board, so a puzzle seen before is not solved again. The work is split into phases; each phase ends with a usable, tested result.
@@ -84,7 +84,7 @@ Build a website for solving MeowDoku. The user uploads a screenshot, optionally 
 - Similar region colors may be merged. Grouping into exactly N regions plus manual correction reduces this.
 - Detecting cats and X marks depends on the game's visual style. The real game draws **white** crosses, while MarkClassifier looks for dark ones; it is only validated on synthetic screenshots. The user can correct marks by hand.
 - If the existing marks break the rules, the API returns 400 with the conflicting cells.
-- See [DEVELOPER.md §8–9](DEVELOPER.md) for the full list of known issues and production gaps.
+- See [DEVELOPER.md §8–9](../DEVELOPER.md) for the full list
 
 **Progress**: 100% [██████████]
 

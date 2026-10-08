@@ -17,7 +17,7 @@ namespace SudokuBreaker.Application.Tests.Puzzles
 
         public SolvePuzzleHandlerTests()
         {
-            _handler = new SolvePuzzleHandler(_repository, _repository, _solver, new FixedTimeProvider(Now));
+            _handler = new SolvePuzzleHandler(_repository, _repository, CountingSolver.Catalog(_solver), new FixedTimeProvider(Now));
         }
 
         [Fact]
@@ -128,7 +128,29 @@ namespace SudokuBreaker.Application.Tests.Puzzles
             await Assert.ThrowsAsync<InvalidBoardException>(() => _handler.HandleAsync(new SolvePuzzleCommand(null!)));
         }
 
+        [Fact]
+        public async Task HandleAsync_NoAlgorithm_UsesDefaultAndReturnsIt()
+        {
+            var result = await _handler.HandleAsync(new SolvePuzzleCommand(Level337));
+
+            Assert.Equal("backtracking-mrv", result.Algorithm);
+            Assert.Equal(SolverAlgorithm.BacktrackingMrv, Assert.Single(_repository.Saved).Algorithm);
+        }
+
+        [Theory]
+        [InlineData("row-by-row")]
+        [InlineData("unknown")]
+        [InlineData("Not Valid!")]
+        public async Task HandleAsync_AlgorithmNotEnabled_ThrowsAndSavesNothing(string algorithm)
+        {
+            await Assert.ThrowsAsync<UnsupportedSolverAlgorithmException>(
+                () => _handler.HandleAsync(new SolvePuzzleCommand(Level337, Algorithm: algorithm)));
+
+            Assert.Empty(_repository.Saved);
+            Assert.Equal(0, _solver.Calls);
+        }
+
         private static string LayoutOnlyFingerprint() =>
-            BoardFingerprint.Compute(new Board(Level337)).Value;
+            BoardFingerprint.Compute(new Board(Level337), SolverAlgorithm.BacktrackingMrv).Value;
     }
 }

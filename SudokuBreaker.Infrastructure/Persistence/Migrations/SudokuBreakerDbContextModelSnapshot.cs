@@ -22,6 +22,11 @@ namespace SudokuBreaker.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("Algorithm")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Board")
                         .IsRequired()
                         .HasColumnType("TEXT")

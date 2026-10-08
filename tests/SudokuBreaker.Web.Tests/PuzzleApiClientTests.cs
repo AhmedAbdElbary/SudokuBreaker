@@ -7,7 +7,7 @@ namespace SudokuBreaker.Web.Tests
     public class PuzzleApiClientTests
     {
         private const string SolvedJson = """
-            {"id":"6f1c0c34-0d5b-4f0a-9df4-2a0c7a9f0e11","fingerprint":"ab","status":"Solved","size":5,
+            {"id":"6f1c0c34-0d5b-4f0a-9df4-2a0c7a9f0e11","fingerprint":"ab","status":"Solved","algorithm":"row-by-row","size":5,
              "regions":[[0,0,0,0,0],[1,1,1,1,1],[2,2,2,2,2],[3,3,3,3,3],[4,4,4,4,4]],
              "marks":[{"row":0,"column":0,"mark":"Crossed"}],
              "cats":[{"row":0,"column":1}],
@@ -21,14 +21,16 @@ namespace SudokuBreaker.Web.Tests
             var client = CreateClient(handler);
 
             var outcome = await client.SolveAsync(new SolvePuzzleRequest(
-                new[] { new[] { 0 } }, new[] { new PlacedMark(0, 0, CellMark.Cat) }, true));
+                new[] { new[] { 0 } }, new[] { new PlacedMark(0, 0, CellMark.Cat) }, true, "row-by-row"));
 
             Assert.Equal("/api/puzzles/solve", handler.LastRequest!.RequestUri!.AbsolutePath);
             Assert.Contains("\"mark\":\"Cat\"", handler.LastBody);
             Assert.Contains("\"respectPlacedMarks\":true", handler.LastBody);
+            Assert.Contains("\"algorithm\":\"row-by-row\"", handler.LastBody);
             var puzzle = Assert.IsType<PuzzleResponse>(outcome.Puzzle);
             Assert.True(puzzle.IsSolved);
             Assert.True(puzzle.FromCache);
+            Assert.Equal("row-by-row", puzzle.Algorithm);
             Assert.Equal(new CellPosition(0, 1), Assert.Single(puzzle.Cats));
             Assert.Equal(CellMark.Crossed, Assert.Single(puzzle.Marks).Mark);
         }
@@ -147,6 +149,22 @@ namespace SudokuBreaker.Web.Tests
 
             Assert.Null(outcome.Analysis);
             Assert.Contains("No MeowDoku board was found.", outcome.Problem!.Message);
+        }
+
+        [Fact]
+        public async Task GetAlgorithms_reads_default_and_options()
+        {
+            var handler = new StubHandler(HttpStatusCode.OK,
+                "{\"default\":\"backtracking-mrv\",\"algorithms\":[{\"id\":\"backtracking-mrv\",\"displayName\":\"Backtracking (fewest candidates first)\"},{\"id\":\"row-by-row\",\"displayName\":\"Backtracking (row by row)\"}]}");
+            var client = CreateClient(handler);
+
+            var algorithms = await client.GetAlgorithmsAsync();
+
+            Assert.Equal("/api/puzzles/algorithms", handler.LastRequest!.RequestUri!.AbsolutePath);
+            Assert.Equal("backtracking-mrv", algorithms.Default);
+            Assert.Equal(2, algorithms.Algorithms.Count);
+            Assert.Equal("Backtracking (row by row)", algorithms.DisplayNameOf("row-by-row"));
+            Assert.Equal("retired", algorithms.DisplayNameOf("retired"));
         }
 
         private static PuzzleApiClient CreateClient(HttpMessageHandler handler) =>

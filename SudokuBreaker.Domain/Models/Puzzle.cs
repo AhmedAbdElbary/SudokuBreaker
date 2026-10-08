@@ -7,11 +7,18 @@ namespace SudokuBreaker.Domain.Models
     /// </summary>
     public sealed class Puzzle
     {
-        private Puzzle(Guid id, Board board, PlacedMarks marks, BoardFingerprint fingerprint, DateTimeOffset createdAt)
+        private Puzzle(
+            Guid id,
+            Board board,
+            PlacedMarks marks,
+            SolverAlgorithm algorithm,
+            BoardFingerprint fingerprint,
+            DateTimeOffset createdAt)
         {
             Id = id;
             Board = board;
             Marks = marks;
+            Algorithm = algorithm;
             Fingerprint = fingerprint;
             CreatedAt = createdAt;
             Status = PuzzleStatus.Created;
@@ -26,6 +33,11 @@ namespace SudokuBreaker.Domain.Models
         /// </summary>
         public PlacedMarks Marks { get; }
 
+        /// <summary>
+        /// Algorithm used (or to be used) to solve this puzzle. Part of the fingerprint.
+        /// </summary>
+        public SolverAlgorithm Algorithm { get; }
+
         public BoardFingerprint Fingerprint { get; }
 
         public PuzzleStatus Status { get; private set; }
@@ -39,17 +51,29 @@ namespace SudokuBreaker.Domain.Models
         public TimeSpan? SolveDuration { get; private set; }
 
         /// <param name="marks">Marks to respect; pass <see cref="PlacedMarks.None"/> to ignore existing marks.</param>
-        public static Puzzle Create(Board board, PlacedMarks marks, DateTimeOffset createdAt)
+        /// <param name="algorithm">Algorithm that solves this puzzle.</param>
+        public static Puzzle Create(Board board, PlacedMarks marks, SolverAlgorithm algorithm, DateTimeOffset createdAt)
         {
             if (board is null)
             {
                 throw new InvalidBoardException("A board is required.");
             }
 
+            if (string.IsNullOrEmpty(algorithm.Value))
+            {
+                throw new DomainException("A solver algorithm is required.");
+            }
+
             marks ??= PlacedMarks.None;
             marks.EnsureValidFor(board);
 
-            return new Puzzle(Guid.NewGuid(), board, marks, BoardFingerprint.Compute(board, marks), createdAt);
+            return new Puzzle(
+                Guid.NewGuid(),
+                board,
+                marks,
+                algorithm,
+                BoardFingerprint.Compute(board, marks, algorithm),
+                createdAt);
         }
 
         public void MarkSolved(Solution solution, TimeSpan duration, DateTimeOffset solvedAt)

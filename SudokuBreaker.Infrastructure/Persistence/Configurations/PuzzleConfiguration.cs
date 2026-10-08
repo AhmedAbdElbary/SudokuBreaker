@@ -20,6 +20,11 @@ namespace SudokuBreaker.Infrastructure.Persistence.Configurations
                 .IsRequired();
             builder.HasIndex(p => p.Fingerprint).IsUnique();
 
+            builder.Property(p => p.Algorithm)
+                .HasConversion(a => a.Value, value => SolverAlgorithm.From(value))
+                .HasMaxLength(SolverAlgorithm.MaxLength)
+                .IsRequired();
+
             builder.Property(p => p.Board)
                 .HasConversion(board => PuzzleJson.FromBoard(board), json => PuzzleJson.ToBoard(json))
                 .HasColumnName("BoardJson")

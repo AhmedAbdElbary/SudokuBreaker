@@ -1,6 +1,6 @@
 using SudokuBreaker.Domain.Exceptions;
 using SudokuBreaker.Domain.Models;
-using SudokuBreaker.Domain.Services;
+using SudokuBreaker.Domain.Services.Solvers.BacktrackingMrv;
 
 namespace SudokuBreaker.Domain.Tests
 {

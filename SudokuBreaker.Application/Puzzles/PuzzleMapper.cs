@@ -10,6 +10,7 @@ namespace SudokuBreaker.Application.Puzzles
                 puzzle.Id,
                 puzzle.Fingerprint.Value,
                 puzzle.Status.ToString(),
+                puzzle.Algorithm.Value,
                 puzzle.Board.Size,
                 puzzle.Board.ToArray(),
                 puzzle.Marks.Marks

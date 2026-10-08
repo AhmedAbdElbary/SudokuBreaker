@@ -18,6 +18,7 @@ namespace SudokuBreaker.Application.Puzzles.Dtos
         Guid Id,
         string Fingerprint,
         string Status,
+        string Algorithm,
         int Size,
         int[][] Regions,
         IReadOnlyList<PlacedMarkDto> Marks,
@@ -26,4 +27,13 @@ namespace SudokuBreaker.Application.Puzzles.Dtos
         DateTimeOffset? SolvedAt,
         double? SolveDurationMs,
         bool FromCache);
+
+    /// <param name="Id">Stable algorithm id sent back in <c>SolvePuzzleCommand.Algorithm</c>.</param>
+    /// <param name="DisplayName">Human-readable name for the UI.</param>
+    public sealed record SolverAlgorithmDto(string Id, string DisplayName);
+
+    /// <summary>
+    /// Algorithms a client may choose from, with the one used when none is given.
+    /// </summary>
+    public sealed record SolverAlgorithmsDto(string Default, IReadOnlyList<SolverAlgorithmDto> Algorithms);
 }

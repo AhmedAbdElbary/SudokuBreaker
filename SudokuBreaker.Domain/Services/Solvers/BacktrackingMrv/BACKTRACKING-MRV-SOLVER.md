@@ -1,7 +1,7 @@
 # MeowDoku solver – `BacktrackingMeowDokuSolver`
 
-> **Source:** [`BacktrackingMeowDokuSolver.cs`](BacktrackingMeowDokuSolver.cs) · **Contract:** [`IMeowDokuSolver.cs`](IMeowDokuSolver.cs) · **Tests:** `tests/SudokuBreaker.Domain.Tests/BacktrackingMeowDokuSolverTests.cs`
-> **Related:** [docs/ARCHITECTURE.md §3.4](../../docs/ARCHITECTURE.md)
+**Contract:** [`IMeowDokuSolver.cs`](../../IMeowDokuSolver.cs)
+> **Related:** [docs/ARCHITECTURE.md §3.4](../../../../docs/ARCHITECTURE.md)
 
 This solver is a **depth-first backtracking search**. At each step it fills the region that has the **fewest legal cells left** (the MRV heuristic: Minimum Remaining Values). Row, column and region use are tracked in `bool[]` **occupancy arrays**. Cat adjacency is tracked in a **counter grid**. The solver is stateless: every call to `Solve` creates its own `SearchState`, so the class can be registered as a singleton.
 
@@ -178,5 +178,5 @@ flowchart TD
 | Memory | O(N²) for the grids, plus O(N) recursion depth. |
 | Allocations | `Where(CanPlace).ToList()` creates a new list per open region at every node. Caching per-region candidate lists would remove this if it ever matters. |
 | Pruning gap | Only **regions** are checked for zero candidates. A row or column with no legal cell left is noticed later, through the regions. |
-| Uniqueness | Not checked (see Assumption 5 in [docs/DEVELOPER.md](../../docs/DEVELOPER.md)). |
+(see Assumption 5 in [docs/DEVELOPER.md](../../../../docs/DEVELOPER.md))
 | Size limit | None in the solver; bounded by `Board.MaxSize` (12). |

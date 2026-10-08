@@ -1,12 +1,13 @@
 using SudokuBreaker.Domain.Exceptions;
 using SudokuBreaker.Domain.Models;
-using SudokuBreaker.Domain.Services;
+using SudokuBreaker.Domain.Services.Solvers.BacktrackingMrv;
 
 namespace SudokuBreaker.Domain.Tests
 {
     public class PuzzleTests
     {
         private static readonly DateTimeOffset Now = new DateTimeOffset(2025, 1, 1, 12, 0, 0, TimeSpan.Zero);
+        private static readonly SolverAlgorithm Algorithm = SolverAlgorithm.BacktrackingMrv;
 
         private readonly Board _board = TestBoards.FromLetters(TestBoards.Level337);
         private readonly Solution _solution;
@@ -21,13 +22,20 @@ namespace SudokuBreaker.Domain.Tests
         {
             var marks = TestBoards.Marks((7, 4, CellMark.Cat));
 
-            var puzzle = Puzzle.Create(_board, marks, Now);
+            var puzzle = Puzzle.Create(_board, marks, Algorithm, Now);
 
             Assert.NotEqual(Guid.Empty, puzzle.Id);
             Assert.Equal(PuzzleStatus.Created, puzzle.Status);
-            Assert.Equal(BoardFingerprint.Compute(_board, marks), puzzle.Fingerprint);
+            Assert.Equal(BoardFingerprint.Compute(_board, marks, Algorithm), puzzle.Fingerprint);
             Assert.Equal(Now, puzzle.CreatedAt);
+            Assert.Equal(Algorithm, puzzle.Algorithm);
             Assert.Null(puzzle.Solution);
+        }
+
+        [Fact]
+        public void Create_WithoutAlgorithm_Throws()
+        {
+            Assert.Throws<DomainException>(() => Puzzle.Create(_board, PlacedMarks.None, default, Now));
         }
 
         [Fact]
@@ -35,13 +43,13 @@ namespace SudokuBreaker.Domain.Tests
         {
             var marks = TestBoards.Marks((0, 0, CellMark.Cat), (0, 1, CellMark.Cat));
 
-            Assert.Throws<InvalidPlacedMarksException>(() => Puzzle.Create(_board, marks, Now));
+            Assert.Throws<InvalidPlacedMarksException>(() => Puzzle.Create(_board, marks, Algorithm, Now));
         }
 
         [Fact]
         public void MarkSolved_SetsSolutionAndTiming()
         {
-            var puzzle = Puzzle.Create(_board, PlacedMarks.None, Now);
+            var puzzle = Puzzle.Create(_board, PlacedMarks.None, Algorithm, Now);
 
             puzzle.MarkSolved(_solution, TimeSpan.FromMilliseconds(3), Now.AddSeconds(1));
 
@@ -54,7 +62,7 @@ namespace SudokuBreaker.Domain.Tests
         [Fact]
         public void MarkSolved_Twice_Throws()
         {
-            var puzzle = Puzzle.Create(_board, PlacedMarks.None, Now);
+            var puzzle = Puzzle.Create(_board, PlacedMarks.None, Algorithm, Now);
             puzzle.MarkSolved(_solution, TimeSpan.Zero, Now);
 
             Assert.Throws<DomainException>(() => puzzle.MarkSolved(_solution, TimeSpan.Zero, Now));
@@ -64,7 +72,7 @@ namespace SudokuBreaker.Domain.Tests
         public void MarkSolved_WithSolutionBreakingMarks_Throws()
         {
             var crossedCat = _solution.Cats[0];
-            var puzzle = Puzzle.Create(_board, TestBoards.Marks((crossedCat.Row, crossedCat.Column, CellMark.Crossed)), Now);
+            var puzzle = Puzzle.Create(_board, TestBoards.Marks((crossedCat.Row, crossedCat.Column, CellMark.Crossed)), Algorithm, Now);
 
             Assert.Throws<InvalidSolutionException>(() => puzzle.MarkSolved(_solution, TimeSpan.Zero, Now));
         }
@@ -72,7 +80,7 @@ namespace SudokuBreaker.Domain.Tests
         [Fact]
         public void MarkUnsolvable_SetsStatusWithoutSolution()
         {
-            var puzzle = Puzzle.Create(_board, PlacedMarks.None, Now);
+            var puzzle = Puzzle.Create(_board, PlacedMarks.None, Algorithm, Now);
 
             puzzle.MarkUnsolvable(TimeSpan.FromMilliseconds(1), Now);
 

@@ -69,6 +69,19 @@ namespace SudokuBreaker.Web.Tests
         }
 
         [Fact]
+        public void Request_carries_the_selected_algorithm_or_null()
+        {
+            var editor = new BoardEditor(5);
+            Assert.Null(editor.ToRequest().Algorithm);
+
+            editor.Algorithm = " ";
+            Assert.Null(editor.ToRequest().Algorithm);
+
+            editor.Algorithm = "row-by-row";
+            Assert.Equal("row-by-row", editor.ToRequest().Algorithm);
+        }
+
+        [Fact]
         public void Editing_clears_the_displayed_solution()
         {
             var editor = new BoardEditor(5);
@@ -154,7 +167,7 @@ namespace SudokuBreaker.Web.Tests
         internal static PuzzleResponse Puzzle(
             string status = PuzzleResponse.SolvedStatus,
             IReadOnlyList<CellPosition>? cats = null) =>
-            new(Guid.NewGuid(), new string('a', 64), status, 5,
+            new(Guid.NewGuid(), new string('a', 64), status, "backtracking-mrv", 5,
                 Enumerable.Range(0, 5).Select(row => Enumerable.Repeat(row, 5).ToArray()).ToArray(),
                 Array.Empty<PlacedMark>(), cats ?? Array.Empty<CellPosition>(),
                 DateTimeOffset.UnixEpoch, null, null, false);

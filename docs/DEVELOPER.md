@@ -1,7 +1,7 @@
 # SudokuBreaker – Internal Developer Guide
 
 > **Audience:** developers and operators working on SudokuBreaker.
-> **Related:** [README.md](../README.md) (public) · [ARCHITECTURE.md](ARCHITECTURE.md) (code walkthrough) · [IMPLEMENTATION-PLAN.md](IMPLEMENTATION-PLAN.md) (plan) · [AGENTS.md](../AGENTS.md) (AI agents)
+> **Related:** [README.md](../README.md) (public) · [ARCHITECTURE.md](ARCHITECTURE.md) (code walkthrough) · [Plans/](Plans/) (plans) · [AGENTS.md](../AGENTS.md) (AI agents)
 
 ---
 
@@ -55,7 +55,7 @@ SudokuBreaker/
 │   ├─ SudokuBreaker.Application.Tests/
 │   ├─ SudokuBreaker.Infrastructure.Tests/   (Fixtures/ optional real screenshots)
 │   └─ SudokuBreaker.Web.Tests/
-├─ docs/                          # DEVELOPER.md, ARCHITECTURE.md, IMPLEMENTATION-PLAN.md
+├─ docs/                          # DEVELOPER.md, ARCHITECTURE.md, Plans/
 ├─ docker-compose.yml             # API + Web + SQLite volume
 ├─ README.md
 └─ AGENTS.md
@@ -99,6 +99,8 @@ No database server is needed. SQLite is embedded, and the file is created on fir
 |---|---|---|
 | `ConnectionStrings:SudokuBreaker` | `Data Source=sudokubreaker.db` | SQLite file, relative to the **working directory**. Startup throws if it is missing. |
 | `Cors:AllowedOrigins` | `["https://localhost:7001","http://localhost:5244"]` | Browser origins allowed to call the API. |
+| `Solvers:Default` | `backtracking-mrv` | Algorithm used when a solve request has no `algorithm`. Must be enabled. |
+| `Solvers:Enabled` | `["backtracking-mrv","row-by-row"]` | Algorithms offered by `GET api/puzzles/algorithms` and accepted by solve. Empty = all registered. Unknown ids fail at startup. |
 | `Logging:*`, `AllowedHosts` | template defaults | |
 
 **Web** (`SudokuBreaker.Web/appsettings.json`):
@@ -166,7 +168,7 @@ You can also use `SudokuBreaker.API/SudokuBreaker.API.http` in Visual Studio. It
 dotnet test SudokuBreaker.slnx
 ```
 
-Expected: **108 tests**, all passing (Domain 45 · Application 26 · Web 19 · Infrastructure 18). The suite is self-contained: it needs no running API, no database file and no network. See [ARCHITECTURE.md §8](ARCHITECTURE.md#8-testing).
+Expected: **154 tests**, all passing (Domain 71 · Application 41 · Web 24 · Infrastructure 18). The suite is self-contained: it needs no running API, no database file and no network. See [ARCHITECTURE.md §8](ARCHITECTURE.md#8-testing).
 
 Optional: copy a real level-337 screenshot to `tests/SudokuBreaker.Infrastructure.Tests/Fixtures/level337.png` (or `.jpg`) to turn on the real-image recognition test. Without it, that test passes without asserting anything.
 

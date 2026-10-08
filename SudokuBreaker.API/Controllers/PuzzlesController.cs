@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using SudokuBreaker.Application.Puzzles.Commands;
 using SudokuBreaker.Application.Puzzles.Dtos;
 using SudokuBreaker.Application.Puzzles.Queries;
+using SudokuBreaker.Application.Solvers;
 
 namespace SudokuBreaker.API.Controllers
 {
@@ -50,6 +51,16 @@ namespace SudokuBreaker.API.Controllers
             [FromQuery] int count = GetPuzzleHistoryHandler.DefaultCount)
         {
             return Ok(await handler.HandleAsync(new GetPuzzleHistoryQuery(count), cancellationToken));
+        }
+
+        /// <summary>
+        /// Solver algorithms the client may choose from, and the default one.
+        /// </summary>
+        [HttpGet("algorithms")]
+        [ProducesResponseType<SolverAlgorithmsDto>(StatusCodes.Status200OK)]
+        public ActionResult<SolverAlgorithmsDto> GetAlgorithms([FromServices] GetSolverAlgorithmsHandler handler)
+        {
+            return Ok(handler.Handle(new GetSolverAlgorithmsQuery()));
         }
     }
 }

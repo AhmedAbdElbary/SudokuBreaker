@@ -67,8 +67,10 @@ Open the web app in your browser (locally this is `http://localhost:5244`, see [
 - Tick **Respect cats and crosses already on the board** to make the solver use them. If you leave it unticked, the marks are ignored and the plain board is solved.
 
 ### 4. Solve
+If more than one solver algorithm is enabled, pick one from the **Algorithm** list (the default is the MRV backtracking solver). Each algorithm keeps its own cache.
+
 Click **Solve**. You will see one of:
-- ✅ **Solved.** Cats appear on the board, along with how long solving took. *From cache* means the puzzle had already been solved before.
+- ✅ **Solved.** Cats appear on the board, along with how long solving took and which algorithm was used. *From cache* means the puzzle had already been solved before.
 - ⚠️ **Unsolvable.** No placement satisfies the rules. If you respected your marks, one of them is probably wrong.
 - ❌ **Invalid.** The board breaks a basic rule, for example the wrong number of regions or two of your cats touching. Conflicting cells are highlighted in red.
 
@@ -122,8 +124,9 @@ The API can be used without the web app.
 
 | Method | Route | Purpose |
 |---|---|---|
-| `POST` | `/api/puzzles/solve` | Solve a board (JSON). |
+| `POST` | `/api/puzzles/solve` | Solve a board (JSON, optional `algorithm`). |
 | `POST` | `/api/puzzles/analyze` | Read a board from a screenshot (multipart form). |
+| `GET` | `/api/puzzles/algorithms` | List the enabled solver algorithms and the default. |
 | `GET` | `/api/puzzles/{id}` | Get a stored puzzle. |
 | `GET` | `/api/puzzles/history?count=20` | List recent puzzles (count 1–100). |
 
@@ -191,7 +194,7 @@ Errors: `400` invalid crop or missing image · `413` file larger than 10 MB · `
 
 - Developer guide: [docs/DEVELOPER.md](docs/DEVELOPER.md)
 - Code structure and testing: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
-- Implementation plan and history: [docs/IMPLEMENTATION-PLAN.md](docs/IMPLEMENTATION-PLAN.md)
+- Implementation plan and history: [docs/Plans/](docs/Plans/)
 - Instructions for AI coding agents: [AGENTS.md](AGENTS.md)
 
 Run `dotnet test SudokuBreaker.slnx` before opening a pull request.

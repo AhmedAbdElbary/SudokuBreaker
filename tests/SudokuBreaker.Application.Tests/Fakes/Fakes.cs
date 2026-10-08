@@ -1,7 +1,9 @@
 using SudokuBreaker.Application.Abstractions;
+using SudokuBreaker.Application.Solvers;
 using SudokuBreaker.Domain.Models;
 using SudokuBreaker.Domain.Repositories;
 using SudokuBreaker.Domain.Services;
+using SudokuBreaker.Domain.Services.Solvers.BacktrackingMrv;
 
 namespace SudokuBreaker.Application.Tests.Fakes
 {
@@ -51,19 +53,32 @@ namespace SudokuBreaker.Application.Tests.Fakes
     }
 
     /// <summary>
-    /// Real solver that counts how often it is called.
+    /// Real solver that counts how often it is called. Wraps the backtracking MRV solver unless another is given.
     /// </summary>
     internal sealed class CountingSolver : IMeowDokuSolver
     {
-        private readonly BacktrackingMeowDokuSolver _inner = new BacktrackingMeowDokuSolver();
+        private readonly IMeowDokuSolver _inner;
+
+        public CountingSolver(IMeowDokuSolver? inner = null) =>
+            _inner = inner ?? new BacktrackingMeowDokuSolver();
 
         public int Calls { get; private set; }
+
+        public SolverAlgorithm Algorithm => _inner.Algorithm;
+
+        public string DisplayName => _inner.DisplayName;
 
         public Solution? Solve(Board board, PlacedMarks marks, CancellationToken cancellationToken = default)
         {
             Calls++;
             return _inner.Solve(board, marks, cancellationToken);
         }
+
+        /// <summary>
+        /// Catalog with every given solver enabled; the first one is the default.
+        /// </summary>
+        public static SolverCatalog Catalog(params IMeowDokuSolver[] solvers) =>
+            new SolverCatalog(solvers, new SolverOptions());
     }
 
     internal sealed class FixedTimeProvider : TimeProvider

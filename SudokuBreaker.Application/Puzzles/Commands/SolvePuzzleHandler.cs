@@ -1,5 +1,6 @@
 using SudokuBreaker.Application.Abstractions;
 using SudokuBreaker.Application.Puzzles.Dtos;
+using SudokuBreaker.Application.Solvers;
 using SudokuBreaker.Domain.Models;
 using SudokuBreaker.Domain.Repositories;
 using SudokuBreaker.Domain.Services;
@@ -10,32 +11,34 @@ namespace SudokuBreaker.Application.Puzzles.Commands
     {
         private readonly IPuzzleRepository _repository;
         private readonly IUnitOfWork _unitOfWork;
-        private readonly IMeowDokuSolver _solver;
+        private readonly SolverCatalog _solvers;
         private readonly TimeProvider _timeProvider;
 
         public SolvePuzzleHandler(
             IPuzzleRepository repository,
             IUnitOfWork unitOfWork,
-            IMeowDokuSolver solver,
+            SolverCatalog solvers,
             TimeProvider timeProvider)
         {
             _repository = repository;
             _unitOfWork = unitOfWork;
-            _solver = solver;
+            _solvers = solvers;
             _timeProvider = timeProvider;
         }
 
         /// <summary>
-        /// Returns the stored result when the same board (and marks) was solved before; otherwise solves and stores it.
+        /// Returns the stored result when the same board (and marks) was solved before by the same algorithm;
+        /// otherwise solves and stores it.
         /// </summary>
-        /// <exception cref="Domain.Exceptions.DomainException">The board or the marks are invalid.</exception>
+        /// <exception cref="Domain.Exceptions.DomainException">The board, the marks or the algorithm are invalid.</exception>
         public async Task<PuzzleDto> HandleAsync(SolvePuzzleCommand command, CancellationToken cancellationToken = default)
         {
             ArgumentNullException.ThrowIfNull(command);
 
+            var solver = _solvers.Resolve(command.Algorithm);
             var board = PuzzleMapper.ToBoard(command.Regions);
             var marks = command.RespectPlacedMarks ? PuzzleMapper.ToPlacedMarks(command.Marks) : PlacedMarks.None;
-            var puzzle = Puzzle.Create(board, marks, _timeProvider.GetUtcNow());
+            var puzzle = Puzzle.Create(board, marks, solver.Algorithm, _timeProvider.GetUtcNow());
 
             var existing = await _repository.GetByFingerprintAsync(puzzle.Fingerprint, cancellationToken);
             if (existing is not null)
@@ -46,7 +49,7 @@ namespace SudokuBreaker.Application.Puzzles.Commands
             var fromCache = await TryCompleteFromLayoutOnlyPuzzleAsync(puzzle, cancellationToken);
             if (!fromCache)
             {
-                Solve(puzzle, cancellationToken);
+                Solve(puzzle, solver, cancellationToken);
             }
 
             try
@@ -70,7 +73,7 @@ namespace SudokuBreaker.Application.Puzzles.Commands
         }
 
         /// <summary>
-        /// When marks are given, reuses the stored result of the same board without marks if it agrees with the marks.
+        /// When marks are given, reuses the stored result of the same board without marks (same algorithm) if it agrees with the marks.
         /// </summary>
         private async Task<bool> TryCompleteFromLayoutOnlyPuzzleAsync(Puzzle puzzle, CancellationToken cancellationToken)
         {
@@ -79,7 +82,9 @@ namespace SudokuBreaker.Application.Puzzles.Commands
                 return false;
             }
 
-            var layoutOnly = await _repository.GetByFingerprintAsync(BoardFingerprint.Compute(puzzle.Board), cancellationToken);
+            var layoutOnly = await _repository.GetByFingerprintAsync(
+                BoardFingerprint.Compute(puzzle.Board, puzzle.Algorithm),
+                cancellationToken);
             if (layoutOnly is null)
             {
                 return false;
@@ -100,10 +105,10 @@ namespace SudokuBreaker.Application.Puzzles.Commands
             return false;
         }
 
-        private void Solve(Puzzle puzzle, CancellationToken cancellationToken)
+        private void Solve(Puzzle puzzle, IMeowDokuSolver solver, CancellationToken cancellationToken)
         {
             var started = _timeProvider.GetTimestamp();
-            var solution = _solver.Solve(puzzle.Board, puzzle.Marks, cancellationToken);
+            var solution = solver.Solve(puzzle.Board, puzzle.Marks, cancellationToken);
             var duration = _timeProvider.GetElapsedTime(started);
 
             if (solution is null)

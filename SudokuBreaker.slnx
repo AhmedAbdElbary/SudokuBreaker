@@ -13,7 +13,10 @@
   <Folder Name="/docs/">
     <File Path="docs/ARCHITECTURE.md" />
     <File Path="docs/DEVELOPER.md" />
-    <File Path="docs/IMPLEMENTATION-PLAN.md" />
+  </Folder>
+  <Folder Name="/docs/Plans/">
+    <File Path="docs/Plans/00-20261006-kickoff-plan.md" />
+    <File Path="docs/Plans/01-20261007-pluggable-solver-algorithms-plan.md" />
   </Folder>
   <Folder Name="/Tests/">
     <Project Path="tests/SudokuBreaker.Application.Tests/SudokuBreaker.Application.Tests.csproj" />

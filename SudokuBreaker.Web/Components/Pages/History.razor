@@ -55,6 +55,7 @@ else
                         </div>
                         <div class="history-details">
                             <span>@puzzle.CreatedAt.ToLocalTime().ToString("g")</span>
+                            <span>@puzzle.Algorithm</span>
                             <span>
                                 @(puzzle.SolveDurationMs is { } ms ? $"{ms:0.##} ms" : "—")
                                 @if (puzzle.Marks.Count > 0)
