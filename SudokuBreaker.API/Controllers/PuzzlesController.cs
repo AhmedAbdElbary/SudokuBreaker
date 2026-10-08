@@ -41,6 +41,23 @@ namespace SudokuBreaker.API.Controllers
         }
 
         /// <summary>
+        /// Recorded solver steps for replaying the search. Regenerated when not stored.
+        /// </summary>
+        [HttpGet("{id:guid}/trace")]
+        [ProducesResponseType<SolverTraceDto>(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+        public async Task<ActionResult<SolverTraceDto>> GetTrace(
+            Guid id,
+            [FromServices] GetPuzzleTraceHandler handler,
+            CancellationToken cancellationToken)
+        {
+            var trace = await handler.HandleAsync(new GetPuzzleTraceQuery(id), cancellationToken);
+
+            return trace is null ? NotFound() : Ok(trace);
+        }
+
+        /// <summary>
         /// Most recently solved puzzles first.
         /// </summary>
         [HttpGet("history")]

@@ -70,6 +70,36 @@ namespace SudokuBreaker.Infrastructure.Persistence.Migrations
 
                     b.ToTable("Puzzles", (string)null);
                 });
+
+            modelBuilder.Entity("SudokuBreaker.Domain.Models.Tracing.SolverTrace", b =>
+                {
+                    b.Property<Guid>("PuzzleId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("BoardSize")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Steps")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("StepsJson");
+
+                    b.Property<long>("TotalSteps")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("PuzzleId");
+
+                    b.ToTable("PuzzleTraces", (string)null);
+                });
+
+            modelBuilder.Entity("SudokuBreaker.Domain.Models.Tracing.SolverTrace", b =>
+                {
+                    b.HasOne("SudokuBreaker.Domain.Models.Puzzle", null)
+                        .WithOne()
+                        .HasForeignKey("SudokuBreaker.Domain.Models.Tracing.SolverTrace", "PuzzleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
 #pragma warning restore 612, 618
         }
     }

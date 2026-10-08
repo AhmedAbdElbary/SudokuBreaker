@@ -143,6 +143,8 @@ Open http://localhost:5244. With the `https` profiles, the API runs on https://l
 ```powershell
 # API alive + history (empty list on a new DB)
 curl.exe http://localhost:5232/api/puzzles/history
+# Solver trace for a stored puzzle (used by the Simulate page)
+curl.exe http://localhost:5232/api/puzzles/<id>/trace
 # OpenAPI document (Development only)
 curl.exe http://localhost:5232/openapi/v1.json
 # Screenshot analysis
@@ -155,6 +157,7 @@ You can also use `SudokuBreaker.API/SudokuBreaker.API.http` in Visual Studio. It
 - The file `sudokubreaker.db` (plus `-shm`/`-wal`) is created in the API **working directory**. With `dotnet run --project` that is the API project folder.
 - `*.db`, `*.db-shm` and `*.db-wal` are git-ignored.
 - **Reset:** stop the API and delete the `.db*` files. They are recreated on the next start.
+- Solver traces live in `PuzzleTraces` (migration `AddPuzzleTraces`). Only non-deterministic solvers store traces, written in the background by `TraceWriterService`; current solvers are deterministic, so their traces are regenerated on demand and the table stays empty.
 - **Add a migration:**
   ```powershell
   dotnet tool install --global dotnet-ef   # once
@@ -168,7 +171,7 @@ You can also use `SudokuBreaker.API/SudokuBreaker.API.http` in Visual Studio. It
 dotnet test SudokuBreaker.slnx
 ```
 
-Expected: **154 tests**, all passing (Domain 71 · Application 41 · Web 24 · Infrastructure 18). The suite is self-contained: it needs no running API, no database file and no network. See [ARCHITECTURE.md §8](ARCHITECTURE.md#8-testing).
+Expected: **217 tests**, all passing (Domain 101 · Application 52 · Web 40 · Infrastructure 24).
 
 Optional: copy a real level-337 screenshot to `tests/SudokuBreaker.Infrastructure.Tests/Fixtures/level337.png` (or `.jpg`) to turn on the real-image recognition test. Without it, that test passes without asserting anything.
 

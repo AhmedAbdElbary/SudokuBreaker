@@ -1,4 +1,5 @@
 using SudokuBreaker.Domain.Models;
+using SudokuBreaker.Domain.Models.Tracing;
 
 namespace SudokuBreaker.Domain.Services.Solvers.RowByRow
 {
@@ -6,19 +7,25 @@ namespace SudokuBreaker.Domain.Services.Solvers.RowByRow
     /// Plain backtracking solver: places exactly one cat per row, from top to bottom, trying columns left to right.
     /// Simple baseline for comparing against smarter algorithms.
     /// </summary>
-    public sealed class RowByRowBacktrackingSolver : IMeowDokuSolver
+    public sealed class RowByRowBacktrackingSolver : ITraceableMeowDokuSolver
     {
         public SolverAlgorithm Algorithm => SolverAlgorithm.RowByRow;
 
         public string DisplayName => "Backtracking (row by row)";
 
-        public Solution? Solve(Board board, PlacedMarks marks, CancellationToken cancellationToken = default)
+        public bool IsDeterministic => true;
+
+        public Solution? Solve(Board board, PlacedMarks marks, CancellationToken cancellationToken = default) =>
+            Solve(board, marks, NullSolverStepRecorder.Instance, cancellationToken);
+
+        public Solution? Solve(Board board, PlacedMarks marks, ISolverStepRecorder recorder, CancellationToken cancellationToken = default)
         {
             ArgumentNullException.ThrowIfNull(board);
+            ArgumentNullException.ThrowIfNull(recorder);
             marks ??= PlacedMarks.None;
             marks.EnsureValidFor(board);
 
-            var search = new RowSearch(board, marks);
+            var search = new RowSearch(board, marks, recorder);
             return search.Run(cancellationToken)
                 ? Solution.Create(board, search.Cats())
                 : null;
@@ -30,16 +37,18 @@ namespace SudokuBreaker.Domain.Services.Solvers.RowByRow
 
             private readonly Board _board;
             private readonly PlacedMarks _marks;
+            private readonly ISolverStepRecorder _recorder;
             private readonly int _size;
             private readonly int?[] _givenColumnInRow;
             private readonly int[] _catColumnInRow;
             private readonly bool[] _columnHasCat;
             private readonly HashSet<RegionId> _regionsWithCat = new HashSet<RegionId>();
 
-            public RowSearch(Board board, PlacedMarks marks)
+            public RowSearch(Board board, PlacedMarks marks, ISolverStepRecorder recorder)
             {
                 _board = board;
                 _marks = marks;
+                _recorder = recorder;
                 _size = board.Size;
                 _givenColumnInRow = new int?[_size];
                 _catColumnInRow = Enumerable.Repeat(NoCat, _size).ToArray();
@@ -68,18 +77,38 @@ namespace SudokuBreaker.Domain.Services.Solvers.RowByRow
                 foreach (var column in CandidateColumns(row))
                 {
                     var cell = new CellPosition(row, column);
-                    if (!CanPlace(cell))
+                    var reason = RejectionOf(cell);
+                    if (reason != RejectionReason.None)
                     {
+                        if (_recorder.IsEnabled)
+                        {
+                            _recorder.Record(SolverStep.Rejected(cell, reason));
+                        }
+
                         continue;
                     }
 
                     Place(cell);
+                    if (_recorder.IsEnabled)
+                    {
+                        _recorder.Record(SolverStep.Placed(cell));
+                    }
+
                     if (PlaceRow(row + 1, cancellationToken))
                     {
                         return true;
                     }
 
                     Remove(cell);
+                    if (_recorder.IsEnabled)
+                    {
+                        _recorder.Record(SolverStep.Backtracked(cell));
+                    }
+                }
+
+                if (_recorder.IsEnabled)
+                {
+                    _recorder.Record(SolverStep.DeadEnd(new CellPosition(row, _givenColumnInRow[row] ?? 0)));
                 }
 
                 return false;
@@ -90,16 +119,21 @@ namespace SudokuBreaker.Domain.Services.Solvers.RowByRow
                     ? new[] { given }
                     : Enumerable.Range(0, _size);
 
-            private bool CanPlace(CellPosition cell)
+            private RejectionReason RejectionOf(CellPosition cell)
             {
                 if (_marks[cell] == CellMark.Crossed)
                 {
-                    return false;
+                    return RejectionReason.Crossed;
                 }
 
-                if (_columnHasCat[cell.Column] || _regionsWithCat.Contains(_board.RegionAt(cell)))
+                if (_columnHasCat[cell.Column])
                 {
-                    return false;
+                    return RejectionReason.Column;
+                }
+
+                if (_regionsWithCat.Contains(_board.RegionAt(cell)))
+                {
+                    return RejectionReason.Region;
                 }
 
                 // One cat per row, so only the cat in the row above can touch this one.
@@ -108,11 +142,11 @@ namespace SudokuBreaker.Domain.Services.Solvers.RowByRow
                     var columnAbove = _catColumnInRow[cell.Row - 1];
                     if (Math.Abs(columnAbove - cell.Column) <= 1)
                     {
-                        return false;
+                        return RejectionReason.Touching;
                     }
                 }
 
-                return true;
+                return RejectionReason.None;
             }
 
             private void Place(CellPosition cell)

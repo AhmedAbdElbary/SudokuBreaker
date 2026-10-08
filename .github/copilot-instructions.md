@@ -10,7 +10,7 @@ For full details, read [AGENTS.md](../AGENTS.md), [docs/DEVELOPER.md](../docs/DE
 - API: ASP.NET Core controllers, ProblemDetails, OpenAPI (Development only), EF Core SQLite 10.0.12 with migrations applied at startup.
 - Web: Blazor Web App, **Interactive Server** render mode, Bootstrap 5 (`bootstrap.min.css` only), custom JS crop module `wwwroot/js/cropper.js`.
 - Imaging: **SixLabors.ImageSharp 3.1.12 – pinned. Never upgrade to 4.x** (commercial license).
-- Tests: xUnit 2.9.3. Baseline **154 passing** (Domain 71, Application 41, Web 24, Infrastructure 18). Build baseline **0 warnings, 0 errors**.
+- Tests: xUnit 2.9.3. Baseline **217 passing** (Domain 101, Application 52, Web 40, Infrastructure 24). Build baseline **0 errors**; only the known NU1902/NU1903 ImageSharp audit warnings.
 - Containers: `SudokuBreaker.API/Dockerfile`, `SudokuBreaker.Web/Dockerfile`, root `docker-compose.yml` (API :5232, Web :5244, SQLite in volume `sudokubreaker-data` at `/app/data`).
 
 ## Architecture rules (do not break)

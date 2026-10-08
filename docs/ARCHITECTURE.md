@@ -166,6 +166,13 @@ Solve(board, marks):
 
 The worst case is exponential, but MRV plus the touch counter prunes so much that real 12×12 levels solve in milliseconds. Cancellation goes through the request's `CancellationToken`.
 
+### 3.5 Solver traces (`Models/Tracing/`)
+- `SolverStep(Kind, Cell, Reason)` with `SolverStepKind` = `Given`, `Candidate`, `Rejected`, `Placed`, `Backtracked`, `DeadEnd` and `RejectionReason` = `None`, `Crossed`, `Row`, `Column`, `Region`, `Touching` (only `Rejected` carries a reason).
+- `ISolverStepRecorder` receives steps; `CappedSolverStepRecorder` keeps at most `100_000` steps while `TotalSteps` counts all of them (`IsTruncated`).
+- `SolverTrace` aggregate: `PuzzleId`, `BoardSize`, `Steps`, `TotalSteps`; validates coordinates against the board size.
+- `ITraceableMeowDokuSolver.Solve(board, marks, recorder, ct)` is implemented by both current solvers. `IMeowDokuSolver.IsDeterministic` decides whether traces are stored (false) or regenerated on demand (true).
+- `ISolverTraceRepository`: `GetByPuzzleIdAsync`, `AddAsync`.
+
 ---
 
 ## 4. Application layer (`SudokuBreaker.Application`)
@@ -215,6 +222,8 @@ HandleAsync(cmd):
 ### 4.5 Queries
 - `GetPuzzleByIdHandler` → `PuzzleDto?`
 - `GetPuzzleHistoryHandler`: `DefaultCount = 20`, `MaxCount = 100`. The count is clamped to `[1, 100]`, newest first.
+- `GetPuzzleTraceHandler` → `SolverTraceDto?`: deterministic solver → regenerate with `SolverTraceGenerator`; otherwise load the stored trace, or regenerate it (`IsRegenerated = true`) if it is missing.
+- `SolvePuzzleHandler` records a trace during the real solve only for non-deterministic traceable solvers and, after the puzzle is saved, hands it to `ITraceWriteQueue` (fire-and-forget; cache hits enqueue nothing).
 
 ### 4.6 Abstractions
 - `IUnitOfWork.SaveChangesAsync`: must throw `DuplicatePuzzleException` on a fingerprint unique-index violation.
@@ -235,6 +244,8 @@ HandleAsync(cmd):
 - Requires the `ConnectionStrings:SudokuBreaker` connection string (throws if missing).
 - `SudokuBreakerDbContext` (SQLite), `IUnitOfWork` → the same scoped DbContext, `IPuzzleRepository` → `PuzzleRepository`.
 - `IGridImageRecognizer` → `ImageSharpGridRecognizer` (**singleton**, stateless).
+- `ISolverTraceRepository` → `SolverTraceRepository` (table `PuzzleTraces`, PK/FK `PuzzleId` with cascade delete, steps stored as compact JSON `[kind,row,column,reason]` in `StepsJson`).
+- `ITraceWriteQueue` → `ChannelTraceWriteQueue` (bounded 64, `DropWrite`) drained by the hosted `TraceWriterService`, which saves each trace in its own scope and skips duplicates. A dropped or failed write only means the trace is regenerated later.
 - `MigrateDatabaseAsync(IServiceProvider)`: called by the API at startup.
 
 ### 5.2 Persistence
@@ -306,6 +317,7 @@ Stream ─► ImageSharp decode (Rgba32) ─► reject > 40 MP
 | POST | `solve` | `SolvePuzzleCommand` JSON (optional `algorithm`) | 200 `PuzzleDto` (solved) · 422 `PuzzleDto` (unsolvable) · 400 ProblemDetails (also for an unknown/disabled algorithm) |
 | GET | `algorithms` | — | 200 `SolverAlgorithmsDto` (default + enabled algorithms) |
 | GET | `{id:guid}` | — | 200 `PuzzleDto` · 404 |
+| GET | `{id:guid}/trace` | — | 200 `SolverTraceDto` (`puzzleId`, `size`, `totalSteps`, `isTruncated`, `isRegenerated`, `steps[{kind,row,column,reason?}]`) · 404 · 400 |
 | GET | `history` | `count` (default 20, clamped 1–100) | 200 `PuzzleDto[]` |
 
 Handlers are injected per action with `[FromServices]`.
@@ -344,6 +356,7 @@ Manual request samples: level 337 solve, solve with marks, conflicting marks (40
   - `GetByIdAsync`: 404 → null.
   - `GetHistoryAsync(count = 20)`.
   - `GetAlgorithmsAsync()`: `GET api/puzzles/algorithms`.
+  - `GetTraceAsync(id)`: `GET api/puzzles/{id}/trace`; 404 → null, other errors → `TraceOutcome.Failure`.
   - `AnalyzeAsync(stream, fileName, contentType, crop?)`: builds multipart content, adds the crop fields with the invariant culture, and returns `AnalyzeOutcome`.
 
 ### 7.3 Board editing (`Board/`)
@@ -367,17 +380,23 @@ Manual request samples: level 337 solve, solve with marks, conflicting marks (40
 Last 50 puzzles: time, algorithm, size, status badge, marks, solve ms, details link.
 metadata (algorithm, fingerprint, timings, whether marks were respected)
 | `Board/BoardGrid.razor` | Board renderer | Rounded tiles with gaps on a white card. Inline SVG **cat** (tuxedo face) and white **cross**. Conflict outline. Mouse down/enter/up for painting. CSS var `--board-size` sizes the cells. |
-| `Board/ImageCropper.razor` | Screenshot preview + crop | Imports `./js/cropper.js`, `DotNetObjectReference` callback `OnCropChanged` (ignored unless `Enabled`). `ShowAsync(inputRef)` previews the selected file through an object URL. `ShowRectangleAsync(rect)` draws the outline. `IAsyncDisposable` handles `JSDisconnectedException`. |
+| `Board/ImageCropper.razor` |
 | `Pages/Error`, `NotFound`, `Layout/ReconnectModal` | Error page (non-Development, shows the request ID), 404 page (`/not-found`) and the Blazor Server reconnect dialog | Error and NotFound link back to the solver and history. |
 
-### 7.5 `wwwroot/js/cropper.js`
+### 7.5 Solver simulation
+- **`Simulation/SimulationPlayer`** (unit-tested): filters steps by `SimulationDetail` (`AllChecks` / `DecisionsOnly`), `SeekTo`/`StepForward`/`StepBack` apply or undo steps, `Tick(elapsed)` advances `StepsPerSecond` (1–5,000, several steps per frame at high speed), keeps the position when the detail changes, and exposes `TruncationMessage` at the end of a truncated trace.
+- **`Pages/Simulate.razor`** (`/puzzles/{id}/simulate`): loads the puzzle and trace, drives the player with a 50 ms `PeriodicTimer` that is cancelled on pause, navigation and disposal.
+- **`Board/SimulationBoard.razor`**: renders regions, crosses, cats and the current step highlight; **`Board/CatIcon.razor`** is shared with `BoardGrid` (parents style it through `::deep .cat`).
+- History cards and the puzzle details page link to the simulation.
+
+### 7.6 `wwwroot/js/cropper.js`
 - State is kept per container in a `WeakMap`.
 - `init(container, image, dotNet)` attaches pointer handlers. Dragging only works while the container has the class `enabled`.
 - Converts client coordinates → displayed image coordinates → **natural (source) pixels** using `naturalWidth/Height`.
 - Ignores selections ≤ 10 px. On pointer-up it calls `dotNet.invokeMethodAsync('OnCropChanged', x, y, w, h)`.
 - `preview(input, image)` uses `URL.createObjectURL` (and revokes the previous URL). `setRect` draws a source-pixel rectangle. `dispose` removes the handlers.
 
-### 7.6 Styling
+### 7.7 Styling
 - `BoardGrid.razor.css`: game look (white card, rounded tiles, gaps, centered SVG icons, pop animation for solved cats).
 - `ImageCropper.razor.css`: preview limits and a dashed blue selection box. `::deep` is needed because the box is created by JS and doesn't get the scoped-CSS attribute.
 - `Home.razor.css`: two-column layout and palette swatches.

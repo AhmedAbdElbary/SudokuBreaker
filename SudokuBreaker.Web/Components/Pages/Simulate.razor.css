@@ -1,0 +1,9 @@
+.sim-controls {
+    min-width: 18rem;
+    max-width: 26rem;
+}
+
+.sim-status {
+    min-height: 3em;
+    font-weight: 500;
+}

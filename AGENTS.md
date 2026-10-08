@@ -27,8 +27,8 @@ This file gives AI agents (Copilot, Codex, Claude, Cursor, etc.) everything they
 | Web URL (dev) | http://localhost:5244 (https 7001) |
 | Web → API config | `SudokuBreaker.Web/appsettings.json` → `Api:BaseUrl` = `http://localhost:5232/` |
 | DB | SQLite `Data Source=sudokubreaker.db` (relative to the API working directory). Migrations run automatically at API startup |
-| Test baseline | **154 passing** (Domain 71, Application 41, Web 24, Infrastructure 18) |
-| Build baseline | **0 warnings, 0 errors** |
+| Test baseline | **217 passing** (Domain 101, Application 52, Web 40, Infrastructure 24) |
+| Build baseline | **0 errors**; only the known NU1902/NU1903 ImageSharp audit warnings (ImageSharp stays pinned) |
 
 ## 3. Architecture rules (do not break)
 
@@ -53,6 +53,7 @@ Domain  ←  Application  ←  Infrastructure  ←  API          Web ──HTTP�
 - `Puzzle`: `Created → Solved | Unsolvable` only, once.
 - `BoardFingerprint`: SHA-256 of `v2;{algorithm};{N};{regions renumbered by first appearance};{sorted marks}`. Marks are only included when `RespectPlacedMarks` is true; each solver algorithm has its own cache entries. **Changing the canonical format invalidates all stored fingerprints.** Bump the `v2` prefix and plan a migration if you must change it.
 - The solver tracks row, column and region occupancy with `bool[]` arrays; there is no solver-side size cap beyond `Board.MaxSize`.
+- Solver traces (`Domain/Models/Tracing/`): `ITraceableMeowDokuSolver` emits `Given`, `Candidate`, `Rejected` (with `RejectionReason`), `Placed`, `Backtracked` and `DeadEnd` steps. At most **100,000** steps are kept (`CappedSolverStepRecorder`); `TotalSteps` still counts all. Deterministic solvers (`IsDeterministic = true`, all current ones) are **not persisted** – their traces are regenerated on demand. Non-deterministic solvers record during the real solve and are saved asynchronously to `PuzzleTraces` through `ITraceWriteQueue` (bounded channel, drops when full; a missing trace is regenerated with `isRegenerated = true`).
 
 ## 5. Where things live
 
@@ -68,7 +69,8 @@ Domain  ←  Application  ←  Infrastructure  ←  API          Web ──HTTP�
 | Persistence | `SudokuBreaker.Infrastructure/Persistence/*` (DbContext, configuration, JSON helpers, repository, migrations) |
 | HTTP endpoints | `SudokuBreaker.API/Controllers/PuzzlesController.cs`, `ScreenshotsController.cs` |
 | Error mapping | `SudokuBreaker.API/ErrorHandling/*.cs` |
-| UI page | `SudokuBreaker.Web/Components/Pages/Home.razor` (+ `History.razor`, `PuzzleDetails.razor`) |
+| UI page | `SudokuBreaker.Web/Components/Pages/Home.razor` (+ `History.razor`, `PuzzleDetails.razor`, `Simulate.razor`) |
+| Solver simulation | Trace query `Application/Puzzles/Queries/GetPuzzleTrace.cs`, generator `Application/Tracing/`, persistence `Infrastructure/Tracing/` + `Persistence/SolverTraceRepository.cs`, playback logic `Web/Simulation/SimulationPlayer.cs` (testable), UI `Web/Components/Board/SimulationBoard.razor`, shared `CatIcon.razor` |
 | Board rendering / style | `SudokuBreaker.Web/Components/Board/BoardGrid.razor` (+ `.razor.css`) |
 | Editor logic (testable) | `SudokuBreaker.Web/Board/BoardEditor.cs`, `RegionPalette.cs` |
 | Crop UI | `SudokuBreaker.Web/Components/Board/ImageCropper.razor`, `wwwroot/js/cropper.js` |
@@ -171,6 +173,7 @@ When asked to review or audit:
 
 // GET /api/puzzles/algorithms    → 200 { "default": "backtracking-mrv", "algorithms": [{ "id", "displayName" }] }
 // GET /api/puzzles/{id}          → 200 PuzzleDto | 404
+// GET /api/puzzles/{id}/trace    → 200 { puzzleId, size, totalSteps, isTruncated, isRegenerated, steps: [{ kind, row, column, reason? }] } | 404
 // GET /api/puzzles/history?count → 200 PuzzleDto[] (count clamped 1–100, default 20)
 ```
 

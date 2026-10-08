@@ -59,7 +59,7 @@
     animation: shake 0.45s var(--sb-ease-out);
 }
 
-.cat,
+::deep .cat,
 .cross {
     display: block;
     flex: none;
@@ -67,12 +67,12 @@
     z-index: 1;
 }
 
-.cat {
+::deep .cat {
     width: 84%;
     height: 84%;
 }
 
-.cat.given {
+::deep .cat.given {
     animation: pop 0.3s var(--sb-ease-bounce);
 }
 
@@ -125,7 +125,7 @@
     pointer-events: none;
 }
 
-.cat.solved {
+::deep .cat.solved {
     animation: drop-in 0.55s var(--sb-ease-bounce) both, purr 2.8s ease-in-out infinite;
     animation-delay: calc(var(--reveal-start) + var(--row) * var(--sb-reveal-step)),
                      calc(var(--reveal-start) + var(--board-size) * var(--sb-reveal-step) + 600ms + var(--row) * 90ms);

@@ -1,0 +1,104 @@
+.sim-board {
+    --board-room: calc(100vw - 2.5rem);
+    --cell-size: min(3rem, calc(var(--board-room) / (var(--board-size) * 1.1 + 0.4)));
+    --cell-gap: max(2px, calc(var(--cell-size) * 0.1));
+    display: inline-flex;
+    flex-direction: column;
+    gap: var(--cell-gap);
+    max-width: 100%;
+    padding: calc(var(--cell-gap) * 1.6);
+    background: var(--sb-surface);
+    border: 2px solid var(--sb-border);
+    border-radius: var(--sb-radius-lg);
+    user-select: none;
+}
+
+.sim-row {
+    display: flex;
+    gap: var(--cell-gap);
+}
+
+.sim-cell {
+    position: relative;
+    width: var(--cell-size);
+    height: var(--cell-size);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: calc(var(--cell-size) * 0.18);
+    box-sizing: border-box;
+}
+
+.sim-cell.current {
+    outline: 3px solid var(--sb-text, #1f1d24);
+    outline-offset: -3px;
+    z-index: 1;
+}
+
+.sim-cell.candidate {
+    outline-color: #f5c542;
+}
+
+.sim-cell.rejected {
+    outline-color: var(--sb-danger, #dc3545);
+    animation: flash 0.25s ease-out;
+}
+
+.sim-cell.placed {
+    outline-color: #2fb380;
+}
+
+.sim-cell.backtracked {
+    outline-color: #8a63d2;
+    outline-style: dashed;
+}
+
+.sim-cell.dead-end {
+    outline-color: var(--sb-danger, #dc3545);
+    outline-style: dotted;
+}
+
+::deep .cat {
+    display: block;
+    width: 84%;
+    height: 84%;
+    position: relative;
+    z-index: 1;
+}
+
+::deep .cat.placed {
+    animation: pop 0.2s ease-out;
+}
+
+.cross {
+    display: block;
+    width: 100%;
+    height: 100%;
+    fill: none;
+    stroke: var(--sb-cross);
+    stroke-width: 13;
+    stroke-linecap: round;
+}
+
+@keyframes pop {
+    from { transform: scale(0.4); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+}
+
+@keyframes flash {
+    from { filter: brightness(1.4); }
+    to { filter: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    ::deep .cat.placed,
+    .sim-cell.rejected {
+        animation: none;
+    }
+}
+
+@media (min-width: 641px) {
+    .sim-board {
+        --board-room: calc(100vw - 250px - 4rem);
+    }
+}

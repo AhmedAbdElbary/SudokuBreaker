@@ -18,6 +18,11 @@ namespace SudokuBreaker.Domain.Services
         string DisplayName { get; }
 
         /// <summary>
+        /// True when the same board and marks always produce the same search, so its trace can be regenerated instead of stored.
+        /// </summary>
+        bool IsDeterministic { get; }
+
+        /// <summary>
         /// Returns a solution respecting <paramref name="marks"/>, or null when the puzzle has no solution.
         /// </summary>
         Solution? Solve(Board board, PlacedMarks marks, CancellationToken cancellationToken = default);

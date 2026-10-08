@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
@@ -52,6 +52,27 @@ namespace SudokuBreaker.Web.Api
 
             response.EnsureSuccessStatusCode();
             return await response.Content.ReadFromJsonAsync<PuzzleResponse>(JsonOptions, cancellationToken);
+        }
+
+        /// <summary>
+        /// Solver steps for replaying the search of puzzle <paramref name="id"/>, or null when the puzzle does not exist.
+        /// </summary>
+        public async Task<TraceOutcome?> GetTraceAsync(Guid id, CancellationToken cancellationToken = default)
+        {
+            using var response = await _http.GetAsync($"api/puzzles/{id}/trace", cancellationToken);
+            if (response.StatusCode == HttpStatusCode.NotFound)
+            {
+                return null;
+            }
+
+            if (response.IsSuccessStatusCode)
+            {
+                var trace = await response.Content.ReadFromJsonAsync<SolverTraceResponse>(JsonOptions, cancellationToken)
+                    ?? throw new HttpRequestException("The API returned an empty trace.");
+                return TraceOutcome.Success(trace);
+            }
+
+            return TraceOutcome.Failure(await ReadProblemAsync(response, cancellationToken));
         }
 
         public async Task<IReadOnlyList<PuzzleResponse>> GetHistoryAsync(int count = 20, CancellationToken cancellationToken = default)

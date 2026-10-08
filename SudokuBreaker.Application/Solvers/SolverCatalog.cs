@@ -10,6 +10,7 @@ namespace SudokuBreaker.Application.Solvers
     public sealed class SolverCatalog
     {
         private readonly Dictionary<SolverAlgorithm, IMeowDokuSolver> _enabled;
+        private readonly Dictionary<SolverAlgorithm, IMeowDokuSolver> _registered;
 
         /// <exception cref="InvalidOperationException">The configuration names unknown, duplicate or no algorithms.</exception>
         public SolverCatalog(IEnumerable<IMeowDokuSolver> solvers, SolverOptions options)
@@ -36,6 +37,7 @@ namespace SudokuBreaker.Application.Solvers
             }
 
             _enabled = enabledIds.ToDictionary(id => id, id => registered[id]);
+            _registered = registered;
             Enabled = enabledIds.Select(id => registered[id]).ToArray();
 
             Default = string.IsNullOrWhiteSpace(options.Default)
@@ -73,6 +75,22 @@ namespace SudokuBreaker.Application.Solvers
 
             throw new UnsupportedSolverAlgorithmException(
                 $"Solver algorithm '{algorithm}' is not available. Choose one of: {string.Join(", ", _enabled.Keys)}.");
+        }
+
+        /// <summary>
+        /// Returns the registered solver for <paramref name="algorithm"/> when it can record its steps,
+        /// even if it is no longer enabled, so stored puzzles can still be replayed.
+        /// </summary>
+        /// <exception cref="UnsupportedSolverAlgorithmException">The algorithm is not registered or cannot record its steps.</exception>
+        public ITraceableMeowDokuSolver ResolveTraceable(SolverAlgorithm algorithm)
+        {
+            if (_registered.TryGetValue(algorithm, out var solver) && solver is ITraceableMeowDokuSolver traceable)
+            {
+                return traceable;
+            }
+
+            throw new UnsupportedSolverAlgorithmException(
+                $"Solver algorithm '{algorithm}' cannot replay its steps.");
         }
 
         private static SolverAlgorithm ToRegisteredAlgorithm(string id, Dictionary<SolverAlgorithm, IMeowDokuSolver> registered)

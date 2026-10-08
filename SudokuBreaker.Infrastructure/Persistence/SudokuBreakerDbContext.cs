@@ -2,6 +2,7 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using SudokuBreaker.Application.Abstractions;
 using SudokuBreaker.Domain.Models;
+using SudokuBreaker.Domain.Models.Tracing;
 
 namespace SudokuBreaker.Infrastructure.Persistence
 {
@@ -15,6 +16,8 @@ namespace SudokuBreaker.Infrastructure.Persistence
         }
 
         public DbSet<Puzzle> Puzzles => Set<Puzzle>();
+
+        public DbSet<SolverTrace> SolverTraces => Set<SolverTrace>();
 
         async Task IUnitOfWork.SaveChangesAsync(CancellationToken cancellationToken)
         {

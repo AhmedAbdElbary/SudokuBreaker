@@ -19,7 +19,7 @@ namespace SudokuBreaker.Application.Tests.Puzzles
 
         public SolvePuzzleHandlerCacheTests()
         {
-            _handler = new SolvePuzzleHandler(_repository, _repository, CountingSolver.Catalog(_solver), _time);
+            _handler = Handlers.Solve(_repository, CountingSolver.Catalog(_solver), _time);
         }
 
         [Fact]
@@ -125,7 +125,7 @@ namespace SudokuBreaker.Application.Tests.Puzzles
         public async Task HandleAsync_SameBoardWithDifferentAlgorithm_SolvesAndStoresSeparately()
         {
             var rowByRow = new CountingSolver(new RowByRowBacktrackingSolver());
-            var handler = new SolvePuzzleHandler(_repository, _repository, CountingSolver.Catalog(_solver, rowByRow), _time);
+            var handler = Handlers.Solve(_repository, CountingSolver.Catalog(_solver, rowByRow), _time);
 
             var first = await handler.HandleAsync(new SolvePuzzleCommand(Level337));
             var second = await handler.HandleAsync(new SolvePuzzleCommand(Level337, Algorithm: "row-by-row"));
@@ -143,7 +143,7 @@ namespace SudokuBreaker.Application.Tests.Puzzles
         public async Task HandleAsync_MarksWithOtherAlgorithmsLayoutStored_DoesNotReuseIt()
         {
             var rowByRow = new CountingSolver(new RowByRowBacktrackingSolver());
-            var handler = new SolvePuzzleHandler(_repository, _repository, CountingSolver.Catalog(_solver, rowByRow), _time);
+            var handler = Handlers.Solve(_repository, CountingSolver.Catalog(_solver, rowByRow), _time);
             var layoutOnly = await handler.HandleAsync(new SolvePuzzleCommand(Level337));
             var cat = layoutOnly.Cats[0];
             var marks = new[] { new PlacedMarkDto(cat.Row, cat.Column, CellMarkDto.Cat) };

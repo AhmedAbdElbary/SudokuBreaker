@@ -38,6 +38,7 @@ A **cross (✕)** marks a cell where you decided no cat can go.
 | Manual crop | If auto-detection picks the wrong area, drag a rectangle around the board and analyze again. |
 | Instant repeats | Every puzzle is fingerprinted. If you send the same puzzle again, the stored answer comes back immediately. |
 | History | Browse previously solved puzzles and open any of them to see its solution. |
+| Solver simulation | Replay how the solver searched: every cell it tried, why it rejected it, where it placed cats and when it backtracked. |
 | Clear feedback | Conflicting cats are highlighted. Unsolvable boards are reported as unsolvable. |
 
 ---
@@ -76,6 +77,9 @@ Click **Solve**. You will see one of:
 
 ### 5. History
 Open **History** to see recent puzzles, their status and solve time. Click **Details** to view any of them again.
+
+### 6. Simulate the solver
+Click **Simulate** on a History card (or **Simulate solver** on the puzzle page) to watch the search step by step. Use play/pause, step forward/back, the position slider and the speed list (1–5,000 steps per second). **Detail** switches between *All checks* and *Decisions only* (placements, backtracks and dead ends). Very long searches keep only the first 100,000 steps; playback stops there with a message.
 
 ---
 
@@ -128,6 +132,7 @@ The API can be used without the web app.
 | `POST` | `/api/puzzles/analyze` | Read a board from a screenshot (multipart form). |
 | `GET` | `/api/puzzles/algorithms` | List the enabled solver algorithms and the default. |
 | `GET` | `/api/puzzles/{id}` | Get a stored puzzle. |
+| `GET` | `/api/puzzles/{id}/trace` | Get the solver's step-by-step trace for a stored puzzle. |
 | `GET` | `/api/puzzles/history?count=20` | List recent puzzles (count 1–100). |
 
 ### Example – solve

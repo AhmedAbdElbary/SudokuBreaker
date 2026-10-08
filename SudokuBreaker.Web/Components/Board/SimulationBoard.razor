@@ -1,0 +1,66 @@
+@using SudokuBreaker.Web.Simulation
+
+<div class="sim-board" style="--board-size: @Player.Size" role="grid" aria-label="Solver simulation board">
+    @for (var row = 0; row < Player.Size; row++)
+    {
+        var r = row;
+        <div class="sim-row" role="row">
+            @for (var column = 0; column < Player.Size; column++)
+            {
+                var c = column;
+                <div class="@CellClass(r, c)"
+                     role="gridcell"
+                     title="Row @(r + 1), column @(c + 1) (@RegionPalette.NameOf(Regions[r][c]))"
+                     style="background-color: @RegionPalette.CssColorOf(Regions[r][c])">
+                    @if (Player.IsCat(r, c))
+                    {
+                        <CatIcon Class="@(Player.IsGiven(r, c) ? "given" : "placed")" />
+                    }
+                    else if (_crossed.Contains(new CellPosition(r, c)))
+                    {
+                        <svg class="cross" viewBox="0 0 100 100" role="img" aria-label="crossed">
+                            <path d="M27 27 L73 73 M73 27 L27 73" />
+                        </svg>
+                    }
+                </div>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    private HashSet<CellPosition> _crossed = new();
+
+    [Parameter, EditorRequired]
+    public SimulationPlayer Player { get; set; } = default!;
+
+    [Parameter, EditorRequired]
+    public int[][] Regions { get; set; } = default!;
+
+    [Parameter]
+    public IReadOnlyList<PlacedMark> Marks { get; set; } = Array.Empty<PlacedMark>();
+
+    protected override void OnParametersSet()
+    {
+        _crossed = Marks.Where(m => m.Mark == CellMark.Crossed).Select(m => new CellPosition(m.Row, m.Column)).ToHashSet();
+    }
+
+    private string CellClass(int row, int column)
+    {
+        var step = Player.Current;
+        if (step is null || step.Row != row || step.Column != column)
+        {
+            return "sim-cell";
+        }
+
+        return step.Kind switch
+        {
+            SolverStepKind.Candidate => "sim-cell current candidate",
+            SolverStepKind.Rejected => "sim-cell current rejected",
+            SolverStepKind.Placed or SolverStepKind.Given => "sim-cell current placed",
+            SolverStepKind.Backtracked => "sim-cell current backtracked",
+            SolverStepKind.DeadEnd => "sim-cell current dead-end",
+            _ => "sim-cell current",
+        };
+    }
+}

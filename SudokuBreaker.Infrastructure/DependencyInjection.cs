@@ -6,6 +6,7 @@ using SudokuBreaker.Application.Screenshots;
 using SudokuBreaker.Domain.Repositories;
 using SudokuBreaker.Infrastructure.ImageProcessing;
 using SudokuBreaker.Infrastructure.Persistence;
+using SudokuBreaker.Infrastructure.Tracing;
 
 namespace SudokuBreaker.Infrastructure
 {
@@ -21,6 +22,10 @@ namespace SudokuBreaker.Infrastructure
 			services.AddDbContext<SudokuBreakerDbContext>(options => options.UseSqlite(connectionString));
 			services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<SudokuBreakerDbContext>());
 			services.AddScoped<IPuzzleRepository, PuzzleRepository>();
+			services.AddScoped<ISolverTraceRepository, SolverTraceRepository>();
+			services.AddSingleton<ChannelTraceWriteQueue>();
+			services.AddSingleton<ITraceWriteQueue>(sp => sp.GetRequiredService<ChannelTraceWriteQueue>());
+			services.AddHostedService<TraceWriterService>();
 			services.AddSingleton<IGridImageRecognizer, ImageSharpGridRecognizer>();
 
 			return services;

@@ -1,0 +1,268 @@
+@page "/puzzles/{Id:guid}/simulate"
+@rendermode InteractiveServer
+@implements IAsyncDisposable
+@using SudokuBreaker.Web.Simulation
+@inject PuzzleApiClient Api
+@inject ILogger<Simulate> Logger
+
+<PageTitle>Simulate · SudokuBreaker</PageTitle>
+
+<header class="sb-page-header">
+    <span class="sb-eyebrow">🎬 Solver replay</span>
+    <h1>Simulate</h1>
+    <p class="sb-lead mb-0">Watch the solver try cells, reject them and backtrack until it finds the cats.</p>
+</header>
+
+@if (_error is not null)
+{
+    <div class="alert alert-danger" role="alert">@_error</div>
+}
+else if (_loading)
+{
+    <p><em>Loading…</em></p>
+}
+else if (_puzzle is null || _player is null)
+{
+    <div class="alert alert-warning">This puzzle does not exist. <a href="history">Back to history</a>.</div>
+}
+else
+{
+    @if (_player.IsRegenerated)
+    {
+        <div class="alert alert-info" role="status">The stored recording was missing, so the solver was run again to produce this one.</div>
+    }
+
+    <div class="d-flex flex-wrap gap-4 align-items-start">
+        <SimulationBoard Player="_player" Regions="_puzzle.Regions" Marks="_puzzle.Marks" />
+
+        <section class="sb-card sim-controls" aria-label="Playback controls">
+            <div class="btn-group mb-3" role="group" aria-label="Playback">
+                <button class="btn btn-outline-secondary" @onclick="Restart" disabled="@_player.IsAtStart" title="Back to start">⏮</button>
+                <button class="btn btn-outline-secondary" @onclick="StepBack" disabled="@_player.IsAtStart" title="Step back">◀</button>
+                @if (_player.IsPlaying)
+                {
+                    <button class="btn btn-primary" @onclick="Pause" title="Pause">⏸ Pause</button>
+                }
+                else
+                {
+                    <button class="btn btn-primary" @onclick="Play" disabled="@(_player.Count == 0)" title="Play">▶ Play</button>
+                }
+                <button class="btn btn-outline-secondary" @onclick="StepForward" disabled="@_player.IsAtEnd" title="Step forward">▶|</button>
+            </div>
+
+            <label class="form-label w-100">
+                Step <strong>@_player.Position.ToString("N0")</strong> of @_player.Count.ToString("N0")
+                <input class="form-range" type="range" min="0" max="@_player.Count" value="@_player.Position"
+                       @oninput="Scrub" aria-label="Playback position" />
+            </label>
+
+            <div class="row g-2 mb-3">
+                <label class="col-6 form-label mb-0">
+                    Speed
+                    <select class="form-select form-select-sm" value="@_player.StepsPerSecond" @onchange="ChangeSpeed">
+                        @foreach (var speed in Speeds)
+                        {
+                            <option value="@speed">@speed.ToString("N0") steps/s</option>
+                        }
+                    </select>
+                </label>
+                <label class="col-6 form-label mb-0">
+                    Detail
+                    <select class="form-select form-select-sm" value="@_player.Detail" @onchange="ChangeDetail">
+                        <option value="@SimulationDetail.AllChecks">All checks</option>
+                        <option value="@SimulationDetail.DecisionsOnly">Decisions only</option>
+                    </select>
+                </label>
+            </div>
+
+            <p class="sim-status mb-2" aria-live="polite">@Describe(_player.Current)</p>
+            <p class="text-body-secondary small mb-0">Cats on board: @_player.Cats.Count of @_puzzle.Size</p>
+
+            @if (_player.TruncationMessage is { } message)
+            {
+                <div class="alert alert-warning mt-3 mb-0" role="status">@message</div>
+            }
+        </section>
+    </div>
+
+    <p class="mt-3"><a href="puzzles/@Id">← Back to puzzle</a></p>
+}
+
+@code {
+    private static readonly double[] Speeds = { 1, 5, 10, 50, 200, 1000, 5000 };
+    private static readonly TimeSpan FrameInterval = TimeSpan.FromMilliseconds(50);
+
+    private PuzzleResponse? _puzzle;
+    private SimulationPlayer? _player;
+    private bool _loading = true;
+    private string? _error;
+    private CancellationTokenSource? _playback;
+
+    [Parameter]
+    public Guid Id { get; set; }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        await StopLoopAsync();
+        _loading = true;
+        _error = null;
+        _player = null;
+        try
+        {
+            var puzzleTask = Api.GetByIdAsync(Id);
+            var traceTask = Api.GetTraceAsync(Id);
+            _puzzle = await puzzleTask;
+            var outcome = await traceTask;
+
+            if (outcome?.Problem is { } problem)
+            {
+                _error = problem.Message;
+            }
+            else if (outcome?.Trace is { } trace)
+            {
+                _player = new SimulationPlayer(trace);
+            }
+        }
+        catch (HttpRequestException ex)
+        {
+            Logger.LogWarning(ex, "Simulation request to {BaseAddress} failed", Api.BaseAddress);
+            _error = $"Could not reach the SudokuBreaker API at {Api.BaseAddress}. Is it running?";
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private void Play()
+    {
+        _playback?.Cancel();
+        _playback?.Dispose();
+        _playback = null;
+
+        _player!.Play();
+        if (_player.IsPlaying)
+        {
+            _playback = new CancellationTokenSource();
+            _ = RunAsync(_playback.Token);
+        }
+    }
+
+    private void Pause()
+    {
+        _player!.Pause();
+        _playback?.Cancel();
+    }
+
+    private void StepForward()
+    {
+        Pause();
+        _player!.StepForward();
+    }
+
+    private void StepBack()
+    {
+        Pause();
+        _player!.StepBack();
+    }
+
+    private void Restart()
+    {
+        Pause();
+        _player!.SeekTo(0);
+    }
+
+    private void Scrub(ChangeEventArgs e)
+    {
+        Pause();
+        if (int.TryParse(e.Value?.ToString(), out var position))
+        {
+            _player!.SeekTo(position);
+        }
+    }
+
+    private void ChangeSpeed(ChangeEventArgs e)
+    {
+        if (double.TryParse(e.Value?.ToString(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var speed))
+        {
+            _player!.StepsPerSecond = speed;
+        }
+    }
+
+    private void ChangeDetail(ChangeEventArgs e)
+    {
+        if (Enum.TryParse<SimulationDetail>(e.Value?.ToString(), out var detail))
+        {
+            _player!.SetDetail(detail);
+        }
+    }
+
+    private async Task RunAsync(CancellationToken cancellationToken)
+    {
+        var time = TimeProvider.System;
+        using var timer = new PeriodicTimer(FrameInterval, time);
+        var last = time.GetTimestamp();
+        try
+        {
+            while (await timer.WaitForNextTickAsync(cancellationToken))
+            {
+                var now = time.GetTimestamp();
+                var playing = _player?.Tick(time.GetElapsedTime(last, now)) ?? false;
+                last = now;
+                await InvokeAsync(StateHasChanged);
+                if (!playing)
+                {
+                    return;
+                }
+            }
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (ObjectDisposedException)
+        {
+        }
+    }
+
+    private async Task StopLoopAsync()
+    {
+        if (_playback is not null)
+        {
+            await _playback.CancelAsync();
+            _playback.Dispose();
+            _playback = null;
+        }
+    }
+
+    public async ValueTask DisposeAsync() => await StopLoopAsync();
+
+    private static string Describe(SolverStepResponse? step)
+    {
+        if (step is null)
+        {
+            return "Ready. Press play to start the search.";
+        }
+
+        var cell = $"row {step.Row + 1}, column {step.Column + 1}";
+        return step.Kind switch
+        {
+            SolverStepKind.Given => $"Given cat at {cell}.",
+            SolverStepKind.Candidate => $"Trying {cell}…",
+            SolverStepKind.Rejected => $"Rejected {cell}: {DescribeReason(step.Reason)}.",
+            SolverStepKind.Placed => $"Placed a cat at {cell}.",
+            SolverStepKind.Backtracked => $"Backtracked: removed the cat at {cell}.",
+            SolverStepKind.DeadEnd => $"Dead end: nothing fits near {cell}, going back.",
+            _ => cell,
+        };
+    }
+
+    private static string DescribeReason(RejectionReason? reason) => reason switch
+    {
+        RejectionReason.Crossed => "the cell is crossed out",
+        RejectionReason.Row => "its row already has a cat",
+        RejectionReason.Column => "its column already has a cat",
+        RejectionReason.Region => "its region already has a cat",
+        RejectionReason.Touching => "it touches another cat",
+        _ => "not allowed",
+    };
+}

@@ -127,4 +127,49 @@ namespace SudokuBreaker.Web.Api
 
         public static AnalyzeOutcome Failure(ApiProblem problem) => new(null, problem);
     }
+
+    public enum SolverStepKind
+    {
+        Given,
+        Candidate,
+        Rejected,
+        Placed,
+        Backtracked,
+        DeadEnd
+    }
+
+    public enum RejectionReason
+    {
+        Crossed,
+        Row,
+        Column,
+        Region,
+        Touching
+    }
+
+    /// <param name="Reason">Why the cell was rejected; null unless <paramref name="Kind"/> is <see cref="SolverStepKind.Rejected"/>.</param>
+    public sealed record SolverStepResponse(SolverStepKind Kind, int Row, int Column, RejectionReason? Reason = null);
+
+    /// <summary>
+    /// Recorded solver steps for replaying the search of one puzzle.
+    /// </summary>
+    /// <param name="TotalSteps">Steps the solver made; larger than <paramref name="Steps"/> when truncated.</param>
+    /// <param name="IsRegenerated">True when a stored trace was missing and the API ran the solver again.</param>
+    public sealed record SolverTraceResponse(
+        Guid PuzzleId,
+        int Size,
+        long TotalSteps,
+        bool IsTruncated,
+        bool IsRegenerated,
+        IReadOnlyList<SolverStepResponse> Steps);
+
+    /// <summary>
+    /// Either a solver trace or a problem describing why it could not be produced.
+    /// </summary>
+    public sealed record TraceOutcome(SolverTraceResponse? Trace, ApiProblem? Problem)
+    {
+        public static TraceOutcome Success(SolverTraceResponse trace) => new(trace, null);
+
+        public static TraceOutcome Failure(ApiProblem problem) => new(null, problem);
+    }
 }

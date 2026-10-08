@@ -45,7 +45,7 @@ else
         @for (var index = 0; index < _puzzles.Count; index++)
         {
             var puzzle = _puzzles[index];
-            <li class="sb-animate-in" style="--i: @Math.Min(index, 12)">
+            <li class="sb-animate-in history-item" style="--i: @Math.Min(index, 12)">
                 <a class="history-card" href="puzzles/@puzzle.Id">
                     <BoardThumbnail Puzzle="puzzle" />
                     <div class="history-meta">
@@ -66,6 +66,7 @@ else
                         </div>
                     </div>
                 </a>
+                <a class="history-simulate" href="puzzles/@puzzle.Id/simulate" aria-label="Simulate the solver for this @puzzle.Size × @puzzle.Size puzzle">🎬 Simulate</a>
             </li>
         }
     </ul>

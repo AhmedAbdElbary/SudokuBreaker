@@ -167,6 +167,51 @@ namespace SudokuBreaker.Web.Tests
             Assert.Equal("retired", algorithms.DisplayNameOf("retired"));
         }
 
+        [Fact]
+        public async Task GetTrace_reads_steps_with_string_kinds_and_reasons()
+        {
+            var handler = new StubHandler(HttpStatusCode.OK, """
+                {"puzzleId":"6f1c0c34-0d5b-4f0a-9df4-2a0c7a9f0e11","size":5,"totalSteps":7,"isTruncated":true,"isRegenerated":false,
+                 "steps":[{"kind":"Given","row":0,"column":0,"reason":null},
+                          {"kind":"Rejected","row":1,"column":1,"reason":"Touching"},
+                          {"kind":"Placed","row":1,"column":2,"reason":null}]}
+                """);
+            var client = CreateClient(handler);
+            var id = Guid.Parse("6f1c0c34-0d5b-4f0a-9df4-2a0c7a9f0e11");
+
+            var outcome = await client.GetTraceAsync(id);
+
+            Assert.Equal($"/api/puzzles/{id}/trace", handler.LastRequest!.RequestUri!.AbsolutePath);
+            var trace = Assert.IsType<SolverTraceResponse>(outcome!.Trace);
+            Assert.Equal(5, trace.Size);
+            Assert.Equal(7, trace.TotalSteps);
+            Assert.True(trace.IsTruncated);
+            Assert.Equal(3, trace.Steps.Count);
+            Assert.Equal(new SolverStepResponse(SolverStepKind.Rejected, 1, 1, RejectionReason.Touching), trace.Steps[1]);
+            Assert.Null(trace.Steps[2].Reason);
+        }
+
+        [Fact]
+        public async Task GetTrace_returns_null_for_404()
+        {
+            var client = CreateClient(new StubHandler(HttpStatusCode.NotFound, ""));
+
+            Assert.Null(await client.GetTraceAsync(Guid.NewGuid()));
+        }
+
+        [Fact]
+        public async Task GetTrace_returns_problem_for_retired_algorithms()
+        {
+            var client = CreateClient(new StubHandler(HttpStatusCode.BadRequest, """
+                {"title":"The puzzle is invalid.","detail":"Solver algorithm 'retired' is not supported.","status":400}
+                """, "application/problem+json"));
+
+            var outcome = await client.GetTraceAsync(Guid.NewGuid());
+
+            Assert.Null(outcome!.Trace);
+            Assert.Contains("retired", outcome.Problem!.Message);
+        }
+
         private static PuzzleApiClient CreateClient(HttpMessageHandler handler) =>
             new(new HttpClient(handler) { BaseAddress = new Uri("http://api.test/") });
 

@@ -1,7 +1,9 @@
 using SudokuBreaker.Application.Abstractions;
 using SudokuBreaker.Application.Puzzles.Dtos;
 using SudokuBreaker.Application.Solvers;
+using SudokuBreaker.Application.Tracing;
 using SudokuBreaker.Domain.Models;
+using SudokuBreaker.Domain.Models.Tracing;
 using SudokuBreaker.Domain.Repositories;
 using SudokuBreaker.Domain.Services;
 
@@ -12,17 +14,23 @@ namespace SudokuBreaker.Application.Puzzles.Commands
         private readonly IPuzzleRepository _repository;
         private readonly IUnitOfWork _unitOfWork;
         private readonly SolverCatalog _solvers;
+        private readonly SolverTraceGenerator _traceGenerator;
+        private readonly ITraceWriteQueue _traceQueue;
         private readonly TimeProvider _timeProvider;
 
         public SolvePuzzleHandler(
             IPuzzleRepository repository,
             IUnitOfWork unitOfWork,
             SolverCatalog solvers,
+            SolverTraceGenerator traceGenerator,
+            ITraceWriteQueue traceQueue,
             TimeProvider timeProvider)
         {
             _repository = repository;
             _unitOfWork = unitOfWork;
             _solvers = solvers;
+            _traceGenerator = traceGenerator;
+            _traceQueue = traceQueue;
             _timeProvider = timeProvider;
         }
 
@@ -47,10 +55,7 @@ namespace SudokuBreaker.Application.Puzzles.Commands
             }
 
             var fromCache = await TryCompleteFromLayoutOnlyPuzzleAsync(puzzle, cancellationToken);
-            if (!fromCache)
-            {
-                Solve(puzzle, solver, cancellationToken);
-            }
+            var trace = fromCache ? null : Solve(puzzle, solver, cancellationToken);
 
             try
             {
@@ -67,6 +72,11 @@ namespace SudokuBreaker.Application.Puzzles.Commands
                 }
 
                 return PuzzleMapper.ToDto(stored, fromCache: true);
+            }
+
+            if (trace is not null)
+            {
+                await _traceQueue.EnqueueAsync(trace, cancellationToken);
             }
 
             return PuzzleMapper.ToDto(puzzle, fromCache);
@@ -105,10 +115,28 @@ namespace SudokuBreaker.Application.Puzzles.Commands
             return false;
         }
 
-        private void Solve(Puzzle puzzle, IMeowDokuSolver solver, CancellationToken cancellationToken)
+        /// <summary>
+        /// Solves and completes <paramref name="puzzle"/>. Records the steps only for non-deterministic solvers,
+        /// because deterministic ones can regenerate their trace on demand.
+        /// </summary>
+        /// <returns>The trace to store, or null when none is needed.</returns>
+        private SolverTrace? Solve(Puzzle puzzle, IMeowDokuSolver solver, CancellationToken cancellationToken)
         {
+            Solution? solution;
+            SolverTrace? trace = null;
+
             var started = _timeProvider.GetTimestamp();
-            var solution = solver.Solve(puzzle.Board, puzzle.Marks, cancellationToken);
+            if (!solver.IsDeterministic && solver is ITraceableMeowDokuSolver traceable)
+            {
+                var result = _traceGenerator.Solve(puzzle, traceable, cancellationToken);
+                solution = result.Solution;
+                trace = result.Trace;
+            }
+            else
+            {
+                solution = solver.Solve(puzzle.Board, puzzle.Marks, cancellationToken);
+            }
+
             var duration = _timeProvider.GetElapsedTime(started);
 
             if (solution is null)
@@ -119,6 +147,8 @@ namespace SudokuBreaker.Application.Puzzles.Commands
             {
                 puzzle.MarkSolved(solution, duration, _timeProvider.GetUtcNow());
             }
+
+            return trace;
         }
     }
 }

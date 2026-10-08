@@ -1,23 +1,30 @@
 using SudokuBreaker.Domain.Models;
+using SudokuBreaker.Domain.Models.Tracing;
 
 namespace SudokuBreaker.Domain.Services.Solvers.BacktrackingMrv
 {
     /// <summary>
     /// Backtracking solver that always fills the region with the fewest remaining candidates first.
     /// </summary>
-    public sealed class BacktrackingMeowDokuSolver : IMeowDokuSolver
+    public sealed class BacktrackingMeowDokuSolver : ITraceableMeowDokuSolver
     {
         public SolverAlgorithm Algorithm => SolverAlgorithm.BacktrackingMrv;
 
         public string DisplayName => "Backtracking (fewest candidates first)";
 
-        public Solution? Solve(Board board, PlacedMarks marks, CancellationToken cancellationToken = default)
+        public bool IsDeterministic => true;
+
+        public Solution? Solve(Board board, PlacedMarks marks, CancellationToken cancellationToken = default) =>
+            Solve(board, marks, NullSolverStepRecorder.Instance, cancellationToken);
+
+        public Solution? Solve(Board board, PlacedMarks marks, ISolverStepRecorder recorder, CancellationToken cancellationToken = default)
         {
             ArgumentNullException.ThrowIfNull(board);
+            ArgumentNullException.ThrowIfNull(recorder);
             marks ??= PlacedMarks.None;
             marks.EnsureValidFor(board);
 
-            var state = new SearchState(board, marks);
+            var state = new SearchState(board, marks, recorder);
             foreach (var cat in marks.Cats)
             {
                 if (!state.CanPlace(cat))
@@ -26,6 +33,10 @@ namespace SudokuBreaker.Domain.Services.Solvers.BacktrackingMrv
                 }
 
                 state.Place(cat);
+                if (recorder.IsEnabled)
+                {
+                    recorder.Record(SolverStep.Given(cat));
+                }
             }
 
             return state.Search(cancellationToken) ? Solution.Create(board, state.Cats) : null;
@@ -33,6 +44,7 @@ namespace SudokuBreaker.Domain.Services.Solvers.BacktrackingMrv
 
         private sealed class SearchState
         {
+            private readonly ISolverStepRecorder _recorder;
             private readonly int _size;
             private readonly int[,] _regionIndex;
             private readonly List<CellPosition>[] _regionCells;
@@ -43,8 +55,9 @@ namespace SudokuBreaker.Domain.Services.Solvers.BacktrackingMrv
             private readonly bool[] _columnHasCat;
             private readonly bool[] _regionHasCat;
 
-            public SearchState(Board board, PlacedMarks marks)
+            public SearchState(Board board, PlacedMarks marks, ISolverStepRecorder recorder)
             {
+                _recorder = recorder;
                 _size = board.Size;
                 _regionIndex = new int[_size, _size];
                 _regionCells = new List<CellPosition>[_size];
@@ -76,12 +89,7 @@ namespace SudokuBreaker.Domain.Services.Solvers.BacktrackingMrv
 
             public IReadOnlyList<CellPosition> Cats => _cats;
 
-            public bool CanPlace(CellPosition cell) =>
-                !_rowHasCat[cell.Row]
-                && !_columnHasCat[cell.Column]
-                && !_regionHasCat[RegionOf(cell)]
-                && !_crossed[cell.Row, cell.Column]
-                && _touchingCats[cell.Row, cell.Column] == 0;
+            public bool CanPlace(CellPosition cell) => RejectionOf(cell) == RejectionReason.None;
 
             public void Place(CellPosition cell)
             {
@@ -107,9 +115,14 @@ namespace SudokuBreaker.Domain.Services.Solvers.BacktrackingMrv
                         continue;
                     }
 
-                    var candidates = _regionCells[region].Where(CanPlace).ToList();
+                    var candidates = _regionCells[region].Where(Check).ToList();
                     if (candidates.Count == 0)
                     {
+                        if (_recorder.IsEnabled)
+                        {
+                            _recorder.Record(SolverStep.DeadEnd(_regionCells[region][0]));
+                        }
+
                         return false;
                     }
 
@@ -122,15 +135,65 @@ namespace SudokuBreaker.Domain.Services.Solvers.BacktrackingMrv
                 foreach (var candidate in bestCandidates!)
                 {
                     Place(candidate);
+                    if (_recorder.IsEnabled)
+                    {
+                        _recorder.Record(SolverStep.Placed(candidate));
+                    }
+
                     if (Search(cancellationToken))
                     {
                         return true;
                     }
 
                     Remove(candidate);
+                    if (_recorder.IsEnabled)
+                    {
+                        _recorder.Record(SolverStep.Backtracked(candidate));
+                    }
                 }
 
                 return false;
+            }
+
+            /// <summary>
+            /// Rule check used while scanning regions; reports the outcome when recording.
+            /// </summary>
+            private bool Check(CellPosition cell)
+            {
+                var reason = RejectionOf(cell);
+                if (_recorder.IsEnabled)
+                {
+                    _recorder.Record(reason == RejectionReason.None
+                        ? SolverStep.Candidate(cell)
+                        : SolverStep.Rejected(cell, reason));
+                }
+
+                return reason == RejectionReason.None;
+            }
+
+            private RejectionReason RejectionOf(CellPosition cell)
+            {
+                if (_crossed[cell.Row, cell.Column])
+                {
+                    return RejectionReason.Crossed;
+                }
+
+                if (_rowHasCat[cell.Row])
+                {
+                    return RejectionReason.Row;
+                }
+
+                if (_columnHasCat[cell.Column])
+                {
+                    return RejectionReason.Column;
+                }
+
+                if (_regionHasCat[RegionOf(cell)])
+                {
+                    return RejectionReason.Region;
+                }
+
+                return _touchingCats[cell.Row, cell.Column] > 0 ? RejectionReason.Touching : RejectionReason.None;
             }
 
             private void Remove(CellPosition cell)
