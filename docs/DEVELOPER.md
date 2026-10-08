@@ -244,6 +244,23 @@ dotnet out/web/SudokuBreaker.Web.dll
 - Behind TLS-terminating proxies, add `ForwardedHeaders` middleware so `UseHttpsRedirection`/HSTS work correctly. It is **not configured yet**.
 - Both apps call `UseHttpsRedirection()`. Without an HTTPS endpoint they log *"Failed to determine the https port for redirect."* This is harmless, but configure `ASPNETCORE_HTTPS_PORT` or a forwarded proto.
 
+### 7.5 Sharing a local run with Cloudflare Tunnel
+
+Use this for short demos only. The app has no authentication or rate limiting, so anyone with the URL can upload images and write to the SQLite database.
+
+```powershell
+winget install --id Cloudflare.cloudflared
+dotnet run --project SudokuBreaker.API --launch-profile http   # terminal 1
+dotnet run --project SudokuBreaker.Web --launch-profile http   # terminal 2
+cloudflared tunnel --url http://localhost:5244                 # terminal 3
+```
+
+- The tunnel prints a random `https://<words>.trycloudflare.com` URL that changes on every restart.
+- Tunnel **only the Web app** (`:5244`). Blazor Server calls the API from the server, so the API (`:5232`) stays on localhost. Never expose it.
+- Blazor Server needs WebSockets; Cloudflare Tunnel supports them. `AllowedHosts` is `*` in both apps, so no host change is needed.
+- With `docker compose up` the Web port is the same (`:5244`).
+- For a stable hostname use a named tunnel (`cloudflared tunnel login`, `create`, `route dns`, `run --url http://localhost:5244 <name>`) and put Cloudflare Access (login) in front of it.
+
 ---
 
 ## 8. Known issues

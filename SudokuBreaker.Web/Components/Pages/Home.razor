@@ -290,6 +290,35 @@
 		}
 	}
 
+	/// <summary>
+	/// Reads the browser file over the Blazor circuit. Retries transient failures (NotReadableError,
+	/// dropped SignalR/WebSocket frames behind proxies like Cloudflare). Returns null when it cannot be read.
+	/// </summary>
+	private async Task<byte[]?> ReadBrowserFileAsync(IBrowserFile file)
+	{
+		const int maxAttempts = 3;
+		for (var attempt = 1; attempt <= maxAttempts; attempt++)
+		{
+			try
+			{
+				using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+				await using var stream = file.OpenReadStream(MaxScreenshotBytes, cts.Token);
+				using var buffer = new MemoryStream();
+				await stream.CopyToAsync(buffer, 16 * 1024, cts.Token);
+				return buffer.ToArray();
+			}
+			catch (Exception ex) when (ex is InvalidOperationException or IOException or OperationCanceledException or TimeoutException)
+			{
+				Logger.LogWarning(ex, "Reading screenshot failed (attempt {Attempt}/{Max})", attempt, maxAttempts);
+				if (attempt < maxAttempts)
+				{
+					await Task.Delay(TimeSpan.FromMilliseconds(300 * attempt));
+				}
+			}
+		}
+		return null;
+	}
+
 	private async Task OnScreenshotSelectedAsync(InputFileChangeEventArgs e)
 	{
 		_error = null;
@@ -303,10 +332,16 @@
 		_analyzing = true;
 		try
 		{
-			await using var stream = e.File.OpenReadStream(MaxScreenshotBytes);
-			using var buffer = new MemoryStream();
-			await stream.CopyToAsync(buffer);
-			_screenshot = buffer.ToArray();
+			var bytes = await ReadBrowserFileAsync(e.File);
+			if (bytes is null)
+			{
+				_error = "The screenshot could not be read from your browser. Make sure the file still exists, " +
+						 "is fully saved (not syncing or locked) and try again. If the problem persists, " +
+						 "the connection may be limited by a proxy such as Cloudflare; try a smaller image.";
+				_analyzing = false;
+				return;
+			}
+			_screenshot = bytes;
 			_screenshotName = e.File.Name;
 			_screenshotType = e.File.ContentType;
 			_crop = null;
