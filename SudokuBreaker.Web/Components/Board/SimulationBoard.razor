@@ -1,66 +1,115 @@
 @using SudokuBreaker.Web.Simulation
 
-<div class="sim-board" style="--board-size: @Player.Size" role="grid" aria-label="Solver simulation board">
-    @for (var row = 0; row < Player.Size; row++)
-    {
-        var r = row;
-        <div class="sim-row" role="row">
-            @for (var column = 0; column < Player.Size; column++)
-            {
-                var c = column;
-                <div class="@CellClass(r, c)"
-                     role="gridcell"
-                     title="Row @(r + 1), column @(c + 1) (@RegionPalette.NameOf(Regions[r][c]))"
-                     style="background-color: @RegionPalette.CssColorOf(Regions[r][c])">
-                    @if (Player.IsCat(r, c))
-                    {
-                        <CatIcon Class="@(Player.IsGiven(r, c) ? "given" : "placed")" />
-                    }
-                    else if (_crossed.Contains(new CellPosition(r, c)))
-                    {
-                        <svg class="cross" viewBox="0 0 100 100" role="img" aria-label="crossed">
-                            <path d="M27 27 L73 73 M73 27 L27 73" />
-                        </svg>
-                    }
-                </div>
-            }
-        </div>
-    }
+<div class="sim-board reasons-@ReasonStyle.ToString().ToLowerInvariant()" style="--board-size: @Player.Size" role="grid" aria-label="Solver simulation board">
+	@for (var row = 0; row < Player.Size; row++)
+	{
+		var r = row;
+		<div class="sim-row" role="row">
+			@for (var column = 0; column < Player.Size; column++)
+			{
+				var cell = new CellPosition(r, column);
+				var cross = Player.IsCat(r, column) ? null : Player.Map.CrossAt(cell, Player.Cats);
+				<div class="@CellClass(cell)"
+					 role="gridcell"
+					 title="@Title(cell, cross)"
+					 style="background-color: @RegionPalette.CssColorOf(Regions[r][column])">
+					@if (Player.IsCat(r, column))
+					{
+						<CatIcon Class="@(Player.IsGiven(r, column) ? "given" : "placed")" />
+						@if (Player.Path.NumberOf(cell) is int number)
+						{
+							<span class="cat-number" aria-label="cat number @number">@number</span>
+						}
+					}
+					else if (cross is not null)
+					{
+						<svg class="cross @(cross.IsChecked ? "checked" : "faint") reason-@cross.Reason.ToString().ToLowerInvariant()" viewBox="0 0 100 100" role="img" aria-label="ruled out: @StepNarrator.NameOf(cross.Reason)">
+							<path class="halo" d="M27 27 L73 73 M73 27 L27 73" />
+							<path d="M27 27 L73 73 M73 27 L27 73" />
+						</svg>
+						@if (ReasonStyle == ReasonStyle.Letters)
+						{
+							<span class="reason-badge">@StepNarrator.LetterOf(cross.Reason)</span>
+						}
+					}
+					@if (Player.Path.IsTriedHere(cell))
+					{
+						<span class="tried-marker" aria-label="already tried at this level">↺</span>
+					}
+				</div>
+			}
+		</div>
+	}
 </div>
 
 @code {
-    private HashSet<CellPosition> _crossed = new();
+	[Parameter, EditorRequired]
+	public SimulationPlayer Player { get; set; } = default!;
 
-    [Parameter, EditorRequired]
-    public SimulationPlayer Player { get; set; } = default!;
+	[Parameter, EditorRequired]
+	public int[][] Regions { get; set; } = default!;
 
-    [Parameter, EditorRequired]
-    public int[][] Regions { get; set; } = default!;
+	[Parameter]
+	public ReasonStyle ReasonStyle { get; set; } = ReasonStyle.Colors;
 
-    [Parameter]
-    public IReadOnlyList<PlacedMark> Marks { get; set; } = Array.Empty<PlacedMark>();
+	[Parameter]
+	public bool HighlightBlocker { get; set; } = true;
 
-    protected override void OnParametersSet()
-    {
-        _crossed = Marks.Where(m => m.Mark == CellMark.Crossed).Select(m => new CellPosition(m.Row, m.Column)).ToHashSet();
-    }
+	private string Title(CellPosition cell, CellCross? cross)
+	{
+		var region = RegionPalette.NameOf(Regions[cell.Row][cell.Column]);
+		if (cross is not null)
+		{
+			return $"{StepNarrator.Tooltip(cross, Player.Path, Player.Map)} ({region} region)";
+		}
 
-    private string CellClass(int row, int column)
-    {
-        var step = Player.Current;
-        if (step is null || step.Row != row || step.Column != column)
-        {
-            return "sim-cell";
-        }
+		var title = $"{StepNarrator.Label(cell)} ({region} region)";
+		if (Player.IsGiven(cell.Row, cell.Column))
+		{
+			title += " · given cat";
+		}
+		else if (Player.Path.NumberOf(cell) is int number)
+		{
+			title += $" · cat #{number} on the current path";
+		}
 
-        return step.Kind switch
-        {
-            SolverStepKind.Candidate => "sim-cell current candidate",
-            SolverStepKind.Rejected => "sim-cell current rejected",
-            SolverStepKind.Placed or SolverStepKind.Given => "sim-cell current placed",
-            SolverStepKind.Backtracked => "sim-cell current backtracked",
-            SolverStepKind.DeadEnd => "sim-cell current dead-end",
-            _ => "sim-cell current",
-        };
-    }
+		if (Player.Path.IsTriedHere(cell))
+		{
+			title += " · already tried at this level and abandoned";
+		}
+
+		return title;
+	}
+
+	private string CellClass(CellPosition cell)
+	{
+		var classes = "sim-cell";
+		if (HighlightBlocker)
+		{
+			if (Player.CurrentBlocker == cell)
+			{
+				classes += " blocker";
+			}
+			else if (Player.CurrentBlockerZone.Contains(cell))
+			{
+				classes += " blocker-zone";
+			}
+		}
+
+		var step = Player.Current;
+		if (step is null || step.Row != cell.Row || step.Column != cell.Column)
+		{
+			return classes;
+		}
+
+		return classes + step.Kind switch
+		{
+			SolverStepKind.Candidate => " current candidate",
+			SolverStepKind.Rejected => " current rejected",
+			SolverStepKind.Placed or SolverStepKind.Given => " current placed",
+			SolverStepKind.Backtracked => " current backtracked",
+			SolverStepKind.DeadEnd => " current dead-end",
+			_ => " current",
+		};
+	}
 }

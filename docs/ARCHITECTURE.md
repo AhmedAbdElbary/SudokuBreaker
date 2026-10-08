@@ -385,7 +385,8 @@ metadata (algorithm, fingerprint, timings, whether marks were respected)
 
 ### 7.5 Solver simulation
 - **`Simulation/SimulationPlayer`** (unit-tested): filters steps by `SimulationDetail` (`AllChecks` / `DecisionsOnly`), `SeekTo`/`StepForward`/`StepBack` apply or undo steps, `Tick(elapsed)` advances `StepsPerSecond` (1–5,000, several steps per frame at high speed), keeps the position when the detail changes, and exposes `TruncationMessage` at the end of a truncated trace.
-- **`Pages/Simulate.razor`** (`/puzzles/{id}/simulate`): loads the puzzle and trace, drives the player with a 50 ms `PeriodicTimer` that is cancelled on pause, navigation and disposal.
+- **`Simulation/SearchPath`, `ExclusionMap`, `SearchStatistics`, `StepNarrator`** (unit-tested, Web only): `SearchPath` tracks givens, numbered cats and attempts abandoned at the current depth with an undo log; `ExclusionMap` yields a `CellCross` per cell, either faint (calculated from the cats: row, column, region, touching) or checked (a solver rejection, kept until its blocking cat is backtracked), plus the blocker's zone; `SearchStatistics` gives cumulative counters per trace position; `StepNarrator` produces step text and tooltips. The player also has an optional learning mode that pauses after placements, backtracks and dead ends, and `SeekToStep`. Givens come from the puzzle marks, so no backend change is needed.
+- **`Pages/Simulate.razor`** (`/puzzles/{id}/simulate`): loads the puzzle and trace, drives the player with a 50 ms `PeriodicTimer` that is cancelled on pause, navigation and disposal. It adds the reason style, learning mode and blocker switches, counters, a clickable path and a legend.
 - **`Board/SimulationBoard.razor`**: renders regions, crosses, cats and the current step highlight; **`Board/CatIcon.razor`** is shared with `BoardGrid` (parents style it through `::deep .cat`).
 - History cards and the puzzle details page link to the simulation.
 

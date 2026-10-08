@@ -28,13 +28,13 @@ Only `SudokuBreaker.Web` changes. Logic lives in unit-tested classes in `Simulat
 - Faint crosses are calculated per render (at most 144 cells × 12 cats), which is negligible.
 
 ## Steps
-1. Save this plan
-2. Create SearchPath and SearchStatistics
-3. Create ExclusionMap and ReasonStyle
-4. Create StepNarrator
-5. Update SimulationPlayer (regions, givens, delegation, learning mode, SeekToStep)
-6. Add unit tests for SearchPath, ExclusionMap, StepNarrator and the player changes
-7. Update SimulationBoard rendering and styles
-8. Update Simulate page controls, path panel, counters and legend
-9. Update README, ARCHITECTURE, DEVELOPER, AGENTS and copilot-instructions
-10. Build and run all tests
+1. [x] Save this plan
+2. [x] Create SearchPath and SearchStatistics
+3. [x] Create ExclusionMap and ReasonStyle
+4. [x] Create StepNarrator
+5. [x] Update SimulationPlayer (regions, givens, delegation, learning mode, SeekToStep)
+6. [x] Add unit tests for SearchPath, ExclusionMap, StepNarrator and the player changes (15 tests, Web 55 passing)
+7. [x] Update SimulationBoard rendering and styles
+8. [x] Update Simulate page controls, path panel, counters and legend
+9. [x] Update README, ARCHITECTURE, AGENTS (DEVELOPER and copilot-instructions needed no change)
+10. [x] Build and run all tests (232 passing, 0 errors)

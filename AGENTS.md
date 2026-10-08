@@ -70,7 +70,7 @@ Domain  ←  Application  ←  Infrastructure  ←  API          Web ──HTTP�
 | HTTP endpoints | `SudokuBreaker.API/Controllers/PuzzlesController.cs`, `ScreenshotsController.cs` |
 | Error mapping | `SudokuBreaker.API/ErrorHandling/*.cs` |
 | UI page | `SudokuBreaker.Web/Components/Pages/Home.razor` (+ `History.razor`, `PuzzleDetails.razor`, `Simulate.razor`) |
-| Solver simulation | Trace query `Application/Puzzles/Queries/GetPuzzleTrace.cs`, generator `Application/Tracing/`, persistence `Infrastructure/Tracing/` + `Persistence/SolverTraceRepository.cs`, playback logic `Web/Simulation/SimulationPlayer.cs` (testable), UI `Web/Components/Board/SimulationBoard.razor`, shared `CatIcon.razor` |
+playback logic `Web/Simulation/SimulationPlayer.cs` (testable), explanation logic `Web/Simulation/SearchPath.cs`, `ExclusionMap.cs`, `SearchStatistics.cs`, `StepNarrator.cs` (testable)
 | Board rendering / style | `SudokuBreaker.Web/Components/Board/BoardGrid.razor` (+ `.razor.css`) |
 | Editor logic (testable) | `SudokuBreaker.Web/Board/BoardEditor.cs`, `RegionPalette.cs` |
 | Crop UI | `SudokuBreaker.Web/Components/Board/ImageCropper.razor`, `wwwroot/js/cropper.js` |

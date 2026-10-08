@@ -2,201 +2,242 @@ using SudokuBreaker.Web.Api;
 
 namespace SudokuBreaker.Web.Simulation
 {
-    public enum SimulationDetail
-    {
-        AllChecks,
-        DecisionsOnly
-    }
+	public enum SimulationDetail
+	{
+		AllChecks,
+		DecisionsOnly
+	}
 
-    /// <summary>
-    /// Playback state for a solver trace: which steps are shown, where playback is, and which cats are on the board.
-    /// </summary>
-    public sealed class SimulationPlayer
-    {
-        public const double MinStepsPerSecond = 1;
-        public const double MaxStepsPerSecond = 5000;
-        public const double DefaultStepsPerSecond = 10;
+	/// <summary>
+	/// Playback state for a solver trace: which steps are shown, where playback is, and the board at that point
+	/// (cats and path in <see cref="Path"/>, crosses in <see cref="Map"/>).
+	/// </summary>
+	public sealed class SimulationPlayer
+	{
+		public const double MinStepsPerSecond = 1;
+		public const double MaxStepsPerSecond = 5000;
+		public const double DefaultStepsPerSecond = 10;
+		public const double LearningStepsPerSecond = 2;
 
-        private readonly SolverTraceResponse _trace;
-        private readonly HashSet<CellPosition> _cats = new();
-        private readonly HashSet<CellPosition> _givens = new();
-        private int[] _visible = Array.Empty<int>();
-        private double _pendingSteps;
-        private double _stepsPerSecond = DefaultStepsPerSecond;
+		private readonly SolverTraceResponse _trace;
+		private readonly SearchStatistics[] _statistics;
+		private int[] _visible = Array.Empty<int>();
+		private int _applied;
+		private double _pendingSteps;
+		private double _stepsPerSecond = DefaultStepsPerSecond;
 
-        public SimulationPlayer(SolverTraceResponse trace)
-        {
-            ArgumentNullException.ThrowIfNull(trace);
+		/// <summary>
+		/// Creates a player for <paramref name="trace"/>. <paramref name="regions"/> and <paramref name="marks"/> describe the puzzle;
+		/// given cats in <paramref name="marks"/> start on the board, crossed cells stay crossed.
+		/// </summary>
+		public SimulationPlayer(SolverTraceResponse trace, int[][]? regions = null, IEnumerable<PlacedMark>? marks = null)
+		{
+			ArgumentNullException.ThrowIfNull(trace);
 
-            _trace = trace;
-            SetDetail(SimulationDetail.AllChecks);
-        }
+			_trace = trace;
+			var placed = marks?.ToArray() ?? Array.Empty<PlacedMark>();
+			Path = new SearchPath(placed.Where(m => m.Mark == CellMark.Cat).Select(m => new CellPosition(m.Row, m.Column)));
+			Map = new ExclusionMap(
+				regions ?? Enumerable.Range(0, trace.Size).Select(row => Enumerable.Repeat(row, trace.Size).ToArray()).ToArray(),
+				placed.Where(m => m.Mark == CellMark.Crossed).Select(m => new CellPosition(m.Row, m.Column)));
+			_statistics = SearchStatistics.RunningTotals(trace.Steps);
+			SetDetail(SimulationDetail.AllChecks);
+		}
 
-        public int Size => _trace.Size;
+		public int Size => _trace.Size;
 
-        public SimulationDetail Detail { get; private set; }
+		public SimulationDetail Detail { get; private set; }
 
-        /// <summary>
-        /// Number of visible steps applied to the board, from 0 to <see cref="Count"/>.
-        /// </summary>
-        public int Position { get; private set; }
+		/// <summary>
+		/// Cats, numbered path and abandoned attempts at the current point.
+		/// </summary>
+		public SearchPath Path { get; }
 
-        /// <summary>
-        /// Number of steps shown at the current <see cref="Detail"/> level.
-        /// </summary>
-        public int Count => _visible.Length;
+		/// <summary>
+		/// Crossed cells at the current point.
+		/// </summary>
+		public ExclusionMap Map { get; }
 
-        public bool IsPlaying { get; private set; }
+		/// <summary>
+		/// Work done by the solver up to the current point, hidden steps included.
+		/// </summary>
+		public SearchStatistics Statistics => _statistics[_applied];
 
-        public bool IsAtStart => Position == 0;
+		/// <summary>
+		/// Number of visible steps applied to the board, from 0 to <see cref="Count"/>.
+		/// </summary>
+		public int Position { get; private set; }
 
-        public bool IsAtEnd => Position == Count;
+		/// <summary>
+		/// Number of steps shown at the current <see cref="Detail"/> level.
+		/// </summary>
+		public int Count => _visible.Length;
 
-        public bool IsRegenerated => _trace.IsRegenerated;
+		public bool IsPlaying { get; private set; }
 
-        public double StepsPerSecond
-        {
-            get => _stepsPerSecond;
-            set => _stepsPerSecond = Math.Clamp(value, MinStepsPerSecond, MaxStepsPerSecond);
-        }
+		/// <summary>
+		/// When true, playback pauses after every placement, backtrack and dead end.
+		/// </summary>
+		public bool IsLearningMode { get; set; }
 
-        /// <summary>
-        /// The step applied last, or null at the start.
-        /// </summary>
-        public SolverStepResponse? Current => Position == 0 ? null : _trace.Steps[_visible[Position - 1]];
+		public bool IsAtStart => Position == 0;
 
-        public IReadOnlyCollection<CellPosition> Cats => _cats;
+		public bool IsAtEnd => Position == Count;
 
-        /// <summary>
-        /// Shown once playback reaches the end of a truncated trace.
-        /// </summary>
-        public string? TruncationMessage =>
-            _trace.IsTruncated && IsAtEnd
-                ? $"The recording stops here: only the first {_trace.Steps.Count:N0} of {_trace.TotalSteps:N0} solver steps were kept."
-                : null;
+		public bool IsRegenerated => _trace.IsRegenerated;
 
-        public bool IsCat(int row, int column) => _cats.Contains(new CellPosition(row, column));
+		public double StepsPerSecond
+		{
+			get => _stepsPerSecond;
+			set => _stepsPerSecond = Math.Clamp(value, MinStepsPerSecond, MaxStepsPerSecond);
+		}
 
-        public bool IsGiven(int row, int column) => _givens.Contains(new CellPosition(row, column));
+		/// <summary>
+		/// The step applied last, or null at the start.
+		/// </summary>
+		public SolverStepResponse? Current => Position == 0 ? null : _trace.Steps[_visible[Position - 1]];
 
-        /// <summary>
-        /// Switches the detail level and keeps the board at the same point of the search.
-        /// </summary>
-        public void SetDetail(SimulationDetail detail)
-        {
-            var originalIndex = Position == 0 ? -1 : _visible[Position - 1];
+		/// <summary>
+		/// The cat that blocks the current rejection, or null when the current step is not a rejection by a cat.
+		/// </summary>
+		public CellPosition? CurrentBlocker =>
+			Current is { Kind: SolverStepKind.Rejected, Reason: { } reason } step
+				? Map.FindBlocker(new CellPosition(step.Row, step.Column), reason, Path.Cats)
+				: null;
 
-            Detail = detail;
-            _visible = Enumerable.Range(0, _trace.Steps.Count)
-                .Where(i => detail == SimulationDetail.AllChecks || IsDecision(_trace.Steps[i].Kind))
-                .ToArray();
+		/// <summary>
+		/// The cells controlled by <see cref="CurrentBlocker"/> for the current rejection reason.
+		/// </summary>
+		public IReadOnlySet<CellPosition> CurrentBlockerZone =>
+			CurrentBlocker is { } blocker && Current?.Reason is { } reason
+				? Map.ZoneOf(blocker, reason)
+				: new HashSet<CellPosition>();
 
-            var position = 0;
-            while (position < _visible.Length && _visible[position] <= originalIndex)
-            {
-                position++;
-            }
+		public IReadOnlyCollection<CellPosition> Cats => Path.Cats;
 
-            Position = position;
-        }
+		/// <summary>
+		/// Shown once playback reaches the end of a truncated trace.
+		/// </summary>
+		public string? TruncationMessage =>
+			_trace.IsTruncated && IsAtEnd
+				? $"The recording stops here: only the first {_trace.Steps.Count:N0} of {_trace.TotalSteps:N0} solver steps were kept."
+				: null;
 
-        public void Play()
-        {
-            if (IsAtEnd)
-            {
-                SeekTo(0);
-            }
+		public bool IsCat(int row, int column) => Path.IsCat(new CellPosition(row, column));
 
-            _pendingSteps = 0;
-            IsPlaying = Count > 0;
-        }
+		public bool IsGiven(int row, int column) => Path.IsGiven(new CellPosition(row, column));
 
-        public void Pause() => IsPlaying = false;
+		/// <summary>
+		/// Switches the detail level and keeps the board at the same point of the search.
+		/// </summary>
+		public void SetDetail(SimulationDetail detail)
+		{
+			var originalIndex = Position == 0 ? -1 : _visible[Position - 1];
 
-        /// <summary>
-        /// Advances playback by the steps due after <paramref name="elapsed"/>. Several steps are applied at once at high speed.
-        /// </summary>
-        /// <returns>True while playback continues.</returns>
-        public bool Tick(TimeSpan elapsed)
-        {
-            if (!IsPlaying)
-            {
-                return false;
-            }
+			Detail = detail;
+			_visible = Enumerable.Range(0, _trace.Steps.Count)
+				.Where(i => detail == SimulationDetail.AllChecks || IsDecision(_trace.Steps[i].Kind))
+				.ToArray();
 
-            _pendingSteps += elapsed.TotalSeconds * StepsPerSecond;
-            var due = (int)Math.Min(_pendingSteps, Count - Position);
-            _pendingSteps -= due;
-            SeekTo(Position + due);
+			SeekTo(VisibleCountUpTo(originalIndex));
+		}
 
-            if (IsAtEnd)
-            {
-                IsPlaying = false;
-            }
+		public void Play()
+		{
+			if (IsAtEnd)
+			{
+				SeekTo(0);
+			}
 
-            return IsPlaying;
-        }
+			_pendingSteps = 0;
+			IsPlaying = Count > 0;
+		}
 
-        public void StepForward() => SeekTo(Position + 1);
+		public void Pause() => IsPlaying = false;
 
-        public void StepBack() => SeekTo(Position - 1);
+		/// <summary>
+		/// Advances playback by the steps due after <paramref name="elapsed"/>. Several steps are applied at once at high speed.
+		/// In learning mode playback pauses after a placement, backtrack or dead end.
+		/// </summary>
+		/// <returns>True while playback continues.</returns>
+		public bool Tick(TimeSpan elapsed)
+		{
+			if (!IsPlaying)
+			{
+				return false;
+			}
 
-        /// <summary>
-        /// Moves to <paramref name="position"/> (clamped), applying or undoing steps on the way.
-        /// </summary>
-        public void SeekTo(int position)
-        {
-            position = Math.Clamp(position, 0, Count);
-            while (Position < position)
-            {
-                Apply(_trace.Steps[_visible[Position]]);
-                Position++;
-            }
+			_pendingSteps += elapsed.TotalSeconds * StepsPerSecond;
+			var due = (int)Math.Min(_pendingSteps, Count - Position);
+			_pendingSteps -= due;
 
-            while (Position > position)
-            {
-                Position--;
-                Undo(_trace.Steps[_visible[Position]]);
-            }
-        }
+			for (var i = 0; i < due; i++)
+			{
+				SeekTo(Position + 1);
+				if (IsLearningMode && IsKeyEvent(Current!.Kind))
+				{
+					_pendingSteps = 0;
+					IsPlaying = false;
+					return false;
+				}
+			}
 
-        private void Apply(SolverStepResponse step)
-        {
-            var cell = new CellPosition(step.Row, step.Column);
-            switch (step.Kind)
-            {
-                case SolverStepKind.Given:
-                    _givens.Add(cell);
-                    _cats.Add(cell);
-                    break;
-                case SolverStepKind.Placed:
-                    _cats.Add(cell);
-                    break;
-                case SolverStepKind.Backtracked:
-                    _cats.Remove(cell);
-                    break;
-            }
-        }
+			if (IsAtEnd)
+			{
+				IsPlaying = false;
+			}
 
-        private void Undo(SolverStepResponse step)
-        {
-            var cell = new CellPosition(step.Row, step.Column);
-            switch (step.Kind)
-            {
-                case SolverStepKind.Given:
-                    _givens.Remove(cell);
-                    _cats.Remove(cell);
-                    break;
-                case SolverStepKind.Placed:
-                    _cats.Remove(cell);
-                    break;
-                case SolverStepKind.Backtracked:
-                    _cats.Add(cell);
-                    break;
-            }
-        }
+			return IsPlaying;
+		}
 
-        private static bool IsDecision(SolverStepKind kind) =>
-            kind is SolverStepKind.Given or SolverStepKind.Placed or SolverStepKind.Backtracked or SolverStepKind.DeadEnd;
-    }
+		public void StepForward() => SeekTo(Position + 1);
+
+		public void StepBack() => SeekTo(Position - 1);
+
+		/// <summary>
+		/// Moves to just after the step at <paramref name="stepIndex"/> of the full trace, for example a placement on the path.
+		/// </summary>
+		public void SeekToStep(int stepIndex) => SeekTo(VisibleCountUpTo(stepIndex));
+
+		/// <summary>
+		/// Moves to <paramref name="position"/> (clamped), applying or undoing steps on the way.
+		/// </summary>
+		public void SeekTo(int position)
+		{
+			Position = Math.Clamp(position, 0, Count);
+			var target = Position == 0 ? 0 : _visible[Position - 1] + 1;
+
+			while (_applied < target)
+			{
+				var step = _trace.Steps[_applied];
+				Map.Apply(step, Path.Cats);
+				Path.Apply(step, _applied);
+				_applied++;
+			}
+
+			while (_applied > target)
+			{
+				_applied--;
+				Path.Undo();
+				Map.Undo();
+			}
+		}
+
+		private int VisibleCountUpTo(int stepIndex)
+		{
+			var count = 0;
+			while (count < _visible.Length && _visible[count] <= stepIndex)
+			{
+				count++;
+			}
+
+			return count;
+		}
+
+		private static bool IsDecision(SolverStepKind kind) =>
+			kind is SolverStepKind.Given or SolverStepKind.Placed or SolverStepKind.Backtracked or SolverStepKind.DeadEnd;
+
+		private static bool IsKeyEvent(SolverStepKind kind) =>
+			kind is SolverStepKind.Placed or SolverStepKind.Backtracked or SolverStepKind.DeadEnd;
+	}
 }

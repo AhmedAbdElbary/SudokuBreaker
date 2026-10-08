@@ -79,7 +79,9 @@ Click **Solve**. You will see one of:
 Open **History** to see recent puzzles, their status and solve time. Click **Details** to view any of them again.
 
 ### 6. Simulate the solver
-Click **Simulate** on a History card (or **Simulate solver** on the puzzle page) to watch the search step by step. Use play/pause, step forward/back, the position slider and the speed list (1–5,000 steps per second). **Detail** switches between *All checks* and *Decisions only* (placements, backtracks and dead ends). Very long searches keep only the first 100,000 steps; playback stops there with a message.
+Very long searches keep only the first 100,000 steps; playback stops there with a message.
+
+The board explains itself: **faint crosses** are cells ruled out by the cats now on the board, **solid crosses** are cells the solver actually checked and rejected (they vanish when the blocking cat is removed). Hover any cell for the reason, or switch **Cross reasons** between *Colors*, *Letters* (R row, C column, G region, T touching) and *Plain*. Cats are numbered in path order, the **Current path** list jumps back to any placement, and counters show placements, rejections, backtracks and dead ends. **Learning mode** plays slowly and pauses after every placement, backtrack and dead end with a plain-language explanation.
 
 ---
 

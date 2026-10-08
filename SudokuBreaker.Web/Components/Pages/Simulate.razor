@@ -33,7 +33,7 @@ else
     }
 
     <div class="d-flex flex-wrap gap-4 align-items-start">
-        <SimulationBoard Player="_player" Regions="_puzzle.Regions" Marks="_puzzle.Marks" />
+        <SimulationBoard Player="_player" Regions="_puzzle.Regions" ReasonStyle="_reasonStyle" HighlightBlocker="_highlightBlocker" />
 
         <section class="sb-card sim-controls" aria-label="Playback controls">
             <div class="btn-group mb-3" role="group" aria-label="Playback">
@@ -75,8 +75,80 @@ else
                 </label>
             </div>
 
-            <p class="sim-status mb-2" aria-live="polite">@Describe(_player.Current)</p>
-            <p class="text-body-secondary small mb-0">Cats on board: @_player.Cats.Count of @_puzzle.Size</p>
+            <div class="row g-2 mb-3">
+                <label class="col-6 form-label mb-0">
+                    Cross reasons
+                    <select class="form-select form-select-sm" value="@_reasonStyle" @onchange="ChangeReasonStyle">
+                        <option value="@ReasonStyle.Colors">Colors</option>
+                        <option value="@ReasonStyle.Letters">Letters</option>
+                        <option value="@ReasonStyle.Plain">Plain</option>
+                    </select>
+                </label>
+                <div class="col-6 d-flex flex-column justify-content-end">
+                    <div class="form-check form-switch mb-0">
+                        <input class="form-check-input" type="checkbox" id="sim-learning" checked="@_player.IsLearningMode" @onchange="ToggleLearning" />
+                        <label class="form-check-label" for="sim-learning" title="Plays slowly and pauses after every placement, backtrack and dead end">Learning mode</label>
+                    </div>
+                    <div class="form-check form-switch mb-0">
+                        <input class="form-check-input" type="checkbox" id="sim-blocker" @bind="_highlightBlocker" />
+                        <label class="form-check-label" for="sim-blocker" title="Highlights the cat that rules out the current cell and the cells it blocks">Show blocker</label>
+                    </div>
+                </div>
+            </div>
+
+            <p class="sim-status mb-2" aria-live="polite">@StepNarrator.Describe(_player.Current, _player.Path, _player.Map)</p>
+            @if (_player.IsLearningMode && !_player.IsPlaying && _player.Current is not null && !_player.IsAtEnd)
+            {
+                <p class="text-body-secondary small mb-2">Paused to explain this step. Press play to continue.</p>
+            }
+
+            <dl class="sim-stats mb-3" aria-label="Search statistics">
+                <div><dt>Cats</dt><dd>@_player.Cats.Count / @_puzzle.Size</dd></div>
+                <div><dt>Depth</dt><dd>@_player.Path.Depth</dd></div>
+                <div><dt>Placed</dt><dd>@_player.Statistics.Placements.ToString("N0")</dd></div>
+                <div><dt>Rejected</dt><dd>@_player.Statistics.Rejections.ToString("N0")</dd></div>
+                <div><dt>Backtracks</dt><dd>@_player.Statistics.Backtracks.ToString("N0")</dd></div>
+                <div><dt>Dead ends</dt><dd>@_player.Statistics.DeadEnds.ToString("N0")</dd></div>
+            </dl>
+
+            <h2 class="h6">Current path</h2>
+            @if (_player.Path.Entries.Count == 0)
+            {
+                <p class="text-body-secondary small">No cats placed by the solver yet.</p>
+            }
+            else
+            {
+                <ol class="sim-path" aria-label="Cats on the current path">
+                    @foreach (var entry in _player.Path.Entries)
+                    {
+                        <li>
+                            <button type="button" class="btn btn-sm btn-outline-success" @onclick="() => JumpTo(entry)"
+                                    title="Go back to the moment cat #@entry.Number was placed">
+                                #@entry.Number @StepNarrator.Label(entry.Cell)
+                            </button>
+                        </li>
+                    }
+                </ol>
+            }
+            @if (_player.Path.TriedHere.Count > 0)
+            {
+                <p class="small mb-2">
+                    <span class="sim-tried">↺</span> Already tried at this level:
+                    @string.Join(", ", _player.Path.TriedHere.Select(StepNarrator.Label))
+                </p>
+            }
+
+            <details class="sim-legend mt-2">
+                <summary>How to read the board</summary>
+                <ul class="small mb-0">
+                    <li><strong>Faint cross</strong>: ruled out by a cat already on the board. Hover any cell to see why.</li>
+                    <li><strong>Solid cross</strong>: the solver checked this cell and rejected it. It disappears when the blocking cat is removed.</li>
+                    <li><span class="legend-swatch reason-row"></span>R row · <span class="legend-swatch reason-column"></span>C column · <span class="legend-swatch reason-region"></span>G region · <span class="legend-swatch reason-touching"></span>T touching · X crossed on the puzzle</li>
+                    <li><strong>Green number</strong>: order of the cat on the current path. Cats without a number are givens.</li>
+                    <li><strong>↺</strong>: tried at this depth, led to a dead end, so the solver moved on.</li>
+                    <li><strong>Blue outline</strong>: the cat blocking the current cell; the lighter cells are everything it blocks.</li>
+                </ul>
+            </details>
 
             @if (_player.TruncationMessage is { } message)
             {
@@ -97,6 +169,9 @@ else
     private bool _loading = true;
     private string? _error;
     private CancellationTokenSource? _playback;
+    private ReasonStyle _reasonStyle = ReasonStyle.Colors;
+    private bool _highlightBlocker = true;
+    private double _speedBeforeLearning = SimulationPlayer.DefaultStepsPerSecond;
 
     [Parameter]
     public Guid Id { get; set; }
@@ -120,7 +195,7 @@ else
             }
             else if (outcome?.Trace is { } trace)
             {
-                _player = new SimulationPlayer(trace);
+                _player = new SimulationPlayer(trace, _puzzle?.Regions, _puzzle?.Marks);
             }
         }
         catch (HttpRequestException ex)
@@ -197,6 +272,40 @@ else
         }
     }
 
+    private void ChangeReasonStyle(ChangeEventArgs e)
+    {
+        if (Enum.TryParse<ReasonStyle>(e.Value?.ToString(), out var style))
+        {
+            _reasonStyle = style;
+        }
+    }
+
+    private void ToggleLearning(ChangeEventArgs e)
+    {
+        var enabled = e.Value is true;
+        if (enabled == _player!.IsLearningMode)
+        {
+            return;
+        }
+
+        _player.IsLearningMode = enabled;
+        if (enabled)
+        {
+            _speedBeforeLearning = _player.StepsPerSecond;
+            _player.StepsPerSecond = SimulationPlayer.LearningStepsPerSecond;
+        }
+        else
+        {
+            _player.StepsPerSecond = _speedBeforeLearning;
+        }
+    }
+
+    private void JumpTo(PathEntry entry)
+    {
+        Pause();
+        _player!.SeekToStep(entry.StepIndex);
+    }
+
     private async Task RunAsync(CancellationToken cancellationToken)
     {
         var time = TimeProvider.System;
@@ -235,34 +344,4 @@ else
     }
 
     public async ValueTask DisposeAsync() => await StopLoopAsync();
-
-    private static string Describe(SolverStepResponse? step)
-    {
-        if (step is null)
-        {
-            return "Ready. Press play to start the search.";
-        }
-
-        var cell = $"row {step.Row + 1}, column {step.Column + 1}";
-        return step.Kind switch
-        {
-            SolverStepKind.Given => $"Given cat at {cell}.",
-            SolverStepKind.Candidate => $"Trying {cell}…",
-            SolverStepKind.Rejected => $"Rejected {cell}: {DescribeReason(step.Reason)}.",
-            SolverStepKind.Placed => $"Placed a cat at {cell}.",
-            SolverStepKind.Backtracked => $"Backtracked: removed the cat at {cell}.",
-            SolverStepKind.DeadEnd => $"Dead end: nothing fits near {cell}, going back.",
-            _ => cell,
-        };
-    }
-
-    private static string DescribeReason(RejectionReason? reason) => reason switch
-    {
-        RejectionReason.Crossed => "the cell is crossed out",
-        RejectionReason.Row => "its row already has a cat",
-        RejectionReason.Column => "its column already has a cat",
-        RejectionReason.Region => "its region already has a cat",
-        RejectionReason.Touching => "it touches another cat",
-        _ => "not allowed",
-    };
 }

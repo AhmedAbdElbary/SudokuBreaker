@@ -70,6 +70,29 @@
     animation: pop 0.2s ease-out;
 }
 
+.sim-cell.blocker-zone::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: rgba(255, 255, 255, 0.35);
+    pointer-events: none;
+}
+
+.sim-cell.blocker {
+    outline: 3px solid #1f6feb;
+    outline-offset: -3px;
+    box-shadow: 0 0 0 3px rgba(31, 111, 235, 0.35);
+    z-index: 1;
+}
+
+.sim-board {
+    --reason-row: #d9480f;
+    --reason-column: #1971c2;
+    --reason-region: #7048e8;
+    --reason-touching: #c2255c;
+}
+
 .cross {
     display: block;
     width: 100%;
@@ -78,6 +101,63 @@
     stroke: var(--sb-cross);
     stroke-width: 13;
     stroke-linecap: round;
+}
+
+.cross .halo {
+    stroke: rgba(255, 255, 255, 0.85);
+    stroke-width: 21;
+}
+
+.cross.faint {
+    opacity: 0.4;
+}
+
+.cross.faint .halo {
+    stroke: none;
+}
+
+.cross.checked {
+    animation: pop 0.2s ease-out;
+}
+
+.reasons-colors .cross.reason-row { stroke: var(--reason-row); }
+.reasons-colors .cross.reason-column { stroke: var(--reason-column); }
+.reasons-colors .cross.reason-region { stroke: var(--reason-region); }
+.reasons-colors .cross.reason-touching { stroke: var(--reason-touching); }
+
+.reason-badge,
+.cat-number {
+    position: absolute;
+    right: 2px;
+    bottom: 2px;
+    min-width: 1.1em;
+    padding: 0 0.15em;
+    font-size: max(0.6rem, calc(var(--cell-size) * 0.26));
+    font-weight: 700;
+    line-height: 1.1;
+    text-align: center;
+    color: #fff;
+    background: rgba(31, 29, 36, 0.78);
+    border-radius: 0.35em;
+    z-index: 2;
+    pointer-events: none;
+}
+
+.cat-number {
+    background: #2fb380;
+}
+
+.tried-marker {
+    position: absolute;
+    left: 2px;
+    top: 1px;
+    font-size: max(0.6rem, calc(var(--cell-size) * 0.3));
+    font-weight: 700;
+    line-height: 1;
+    color: #8a63d2;
+    text-shadow: 0 0 2px #fff, 0 0 2px #fff;
+    z-index: 2;
+    pointer-events: none;
 }
 
 @keyframes pop {
@@ -92,6 +172,7 @@
 
 @media (prefers-reduced-motion: reduce) {
     ::deep .cat.placed,
+    .cross.checked,
     .sim-cell.rejected {
         animation: none;
     }

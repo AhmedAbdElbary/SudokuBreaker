@@ -7,3 +7,47 @@
     min-height: 3em;
     font-weight: 500;
 }
+
+.sim-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.25rem 0.75rem;
+    font-size: 0.85rem;
+}
+
+.sim-stats dt {
+    font-weight: 400;
+    color: var(--bs-secondary-color);
+}
+
+.sim-stats dd {
+    margin: 0;
+    font-weight: 600;
+}
+
+.sim-path {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    padding: 0;
+    list-style: none;
+}
+
+.sim-tried {
+    color: #8a63d2;
+    font-weight: 700;
+}
+
+.legend-swatch {
+    display: inline-block;
+    width: 0.8em;
+    height: 0.8em;
+    margin-right: 0.2em;
+    border-radius: 0.2em;
+    vertical-align: -0.05em;
+}
+
+.legend-swatch.reason-row { background: #d9480f; }
+.legend-swatch.reason-column { background: #1971c2; }
+.legend-swatch.reason-region { background: #7048e8; }
+.legend-swatch.reason-touching { background: #c2255c; }
