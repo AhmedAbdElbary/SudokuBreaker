@@ -40,8 +40,14 @@
     {
         if (_module is not null)
         {
-            await _module.InvokeVoidAsync("preview", input, _image);
-            await _module.InvokeVoidAsync("setRect", _container, 0, 0, 0, 0);
+            try
+            {
+                await _module.InvokeVoidAsync("preview", input, _image);
+                await _module.InvokeVoidAsync("setRect", _container, 0, 0, 0, 0);
+            }
+            catch (JSDisconnectedException)
+            {
+            }
         }
     }
 
@@ -52,7 +58,13 @@
     {
         if (_module is not null)
         {
-            await _module.InvokeVoidAsync("setRect", _container, rect?.X ?? 0, rect?.Y ?? 0, rect?.Width ?? 0, rect?.Height ?? 0);
+            try
+            {
+                await _module.InvokeVoidAsync("setRect", _container, rect?.X ?? 0, rect?.Y ?? 0, rect?.Width ?? 0, rect?.Height ?? 0);
+            }
+            catch (JSDisconnectedException)
+            {
+            }
         }
     }
 

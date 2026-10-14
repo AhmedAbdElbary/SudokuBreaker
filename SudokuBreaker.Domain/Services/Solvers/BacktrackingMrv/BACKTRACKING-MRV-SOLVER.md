@@ -1,6 +1,6 @@
-# MeowDoku solver – `BacktrackingMeowDokuSolver`
+# MeowBreaker solver – `BacktrackingMeowBreakerSolver`
 
-**Contract:** [`IMeowDokuSolver.cs`](../../IMeowDokuSolver.cs)
+**Contract:** [`IMeowBreakerSolver.cs`](../../IMeowBreakerSolver.cs)
 > **Related:** [docs/ARCHITECTURE.md §3.4](../../../../docs/ARCHITECTURE.md)
 
 This solver is a **depth-first backtracking search**. At each step it fills the region that has the **fewest legal cells left** (the MRV heuristic: Minimum Remaining Values). Row, column and region use are tracked in `bool[]` **occupancy arrays**. Cat adjacency is tracked in a **counter grid**. The solver is stateless: every call to `Solve` creates its own `SearchState`, so the class can be registered as a singleton.

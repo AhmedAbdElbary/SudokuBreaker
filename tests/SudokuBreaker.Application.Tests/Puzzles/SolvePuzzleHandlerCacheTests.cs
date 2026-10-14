@@ -111,7 +111,7 @@ namespace SudokuBreaker.Application.Tests.Puzzles
         public async Task HandleAsync_ConcurrentSaveOfSameBoard_ReturnsStoredPuzzle()
         {
             var other = Puzzle.Create(new Board(Level337), PlacedMarks.None, SolverAlgorithm.BacktrackingMrv, Now.AddSeconds(-1));
-            other.MarkSolved(new BacktrackingMeowDokuSolver().Solve(other.Board, PlacedMarks.None)!, TimeSpan.Zero, Now);
+            other.MarkSolved(new BacktrackingMeowBreakerSolver().Solve(other.Board, PlacedMarks.None)!, TimeSpan.Zero, Now);
             _repository.ConcurrentlySavedPuzzle = other;
 
             var result = await _handler.HandleAsync(new SolvePuzzleCommand(Level337));

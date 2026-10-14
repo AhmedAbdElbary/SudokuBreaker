@@ -112,6 +112,45 @@ namespace SudokuBreaker.Web.Tests
         }
 
         [Fact]
+        public void Load_uses_screenshot_colors_until_the_board_is_reset()
+        {
+            var regions = Enumerable.Range(0, 5)
+                .Select(row => Enumerable.Repeat(4 - row, 5).ToArray())
+                .ToArray();
+            var colors = new[] { "#000000", "#111111", "#222222", "#333333", "#444444" };
+            var editor = new BoardEditor();
+
+            editor.Load(regions, null, colors);
+
+            Assert.Equal("#444444", editor.ColorOf(editor.RegionAt(0, 0)));
+            Assert.Equal("#000000", editor.ColorOf(editor.RegionAt(4, 4)));
+            Assert.Equal("Region 1", editor.NameOf(0));
+
+            editor.Reset(5);
+
+            Assert.Equal(RegionPalette.CssColorOf(0), editor.ColorOf(0));
+            Assert.Equal(RegionPalette.NameOf(0), editor.NameOf(0));
+        }
+
+        [Fact]
+        public void Load_falls_back_to_palette_for_missing_or_invalid_colors()
+        {
+            var regions = Enumerable.Range(0, 5)
+                .Select(row => Enumerable.Repeat(row, 5).ToArray())
+                .ToArray();
+            var colors = new string?[] { "#abcdef", null, "red; background-image: url(x)", "#12345", "#ABCDEF" };
+            var editor = new BoardEditor();
+
+            editor.Load(regions, null, colors);
+
+            Assert.Equal("#abcdef", editor.ColorOf(0));
+            Assert.Equal(RegionPalette.CssColorOf(1), editor.ColorOf(1));
+            Assert.Equal(RegionPalette.CssColorOf(2), editor.ColorOf(2));
+            Assert.Equal(RegionPalette.CssColorOf(3), editor.ColorOf(3));
+            Assert.Equal("#ABCDEF", editor.ColorOf(4));
+        }
+
+        [Fact]
         public void Load_rejects_non_square_input()
         {
             var editor = new BoardEditor();

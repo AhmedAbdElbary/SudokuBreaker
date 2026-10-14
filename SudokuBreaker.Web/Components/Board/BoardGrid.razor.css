@@ -1,4 +1,4 @@
-.meow-board {
+.meowbreaker-board {
     /* Space the board may use; the cell size is derived so N cells, gaps and padding always fit. */
     --board-room: calc(100vw - 2.5rem);
     --cell-size: min(3rem, calc(var(--board-room) / (var(--board-size) * 1.1 + 0.4)));
@@ -19,12 +19,12 @@
     overflow: hidden;
 }
 
-.meow-row {
+.meowbreaker-row {
     display: flex;
     gap: var(--cell-gap);
 }
 
-.meow-cell {
+.meowbreaker-cell {
     position: relative;
     width: var(--cell-size);
     height: var(--cell-size);
@@ -39,21 +39,21 @@
     transition: filter 0.18s, background-color 0.25s;
 }
 
-.meow-board.interactive {
+.meowbreaker-board.interactive {
     touch-action: none;
 }
 
-.interactive .meow-cell {
+.interactive .meowbreaker-cell {
     cursor: pointer;
 }
 
 @media (hover: hover) {
-    .interactive .meow-cell:hover {
+    .interactive .meowbreaker-cell:hover {
         filter: brightness(1.08) saturate(1.1);
     }
 }
 
-.meow-cell.conflict {
+.meowbreaker-cell.conflict {
     outline: 3px solid var(--sb-danger);
     outline-offset: -3px;
     animation: shake 0.45s var(--sb-ease-out);
@@ -105,16 +105,16 @@
     animation: scan 0.9s var(--sb-ease-out) 80ms both;
 }
 
-.meow-cell.settled {
+.meowbreaker-cell.settled {
     animation: settle 0.5s var(--sb-ease-out) both;
     animation-delay: calc((var(--row) + var(--col)) * 25ms);
 }
 
-.meow-cell.solution {
+.meowbreaker-cell.solution {
     z-index: 1;
 }
 
-.meow-cell.solution::after {
+.meowbreaker-cell.solution::after {
     content: "";
     position: absolute;
     inset: 0;
@@ -132,7 +132,7 @@
     transform-origin: 50% 90%;
 }
 
-.meow-board.solved::before {
+.meowbreaker-board.solved::before {
     content: "";
     position: absolute;
     inset: 0;
@@ -182,7 +182,7 @@
 }
 
 @media (min-width: 641px) {
-    .meow-board {
+    .meowbreaker-board {
         /* Leave room for the sidebar and the article padding. */
         --board-room: calc(100vw - 250px - 4rem);
     }

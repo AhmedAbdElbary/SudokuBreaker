@@ -14,7 +14,7 @@ namespace SudokuBreaker.Application.Tracing
     /// </summary>
     public sealed class SolverTraceGenerator
     {
-        public TracedSolveResult Solve(Puzzle puzzle, ITraceableMeowDokuSolver solver, CancellationToken cancellationToken = default)
+        public TracedSolveResult Solve(Puzzle puzzle, ITraceableMeowBreakerSolver solver, CancellationToken cancellationToken = default)
         {
             ArgumentNullException.ThrowIfNull(puzzle);
             ArgumentNullException.ThrowIfNull(solver);

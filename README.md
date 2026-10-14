@@ -1,12 +1,12 @@
-# SudokuBreaker – MeowDoku Solver 🐱
+# SudokuBreaker – MeowBreaker Solver 🐱
 
-SudokuBreaker solves **MeowDoku** puzzles, the cat-placement game. You can paint the board by hand or upload a screenshot of the game. The app reads the colored regions and any cats or crosses already on the board, then shows you a valid solution.
+SudokuBreaker solves **MeowBreaker** puzzles, the cat-placement game. You can paint the board by hand or upload a screenshot of the game. The app reads the colored regions and any cats or crosses already on the board, then shows you a valid solution.
 
 ---
 
 ## Why this project exists
 
-MeowDoku levels get hard quickly. Bigger boards and odd-shaped regions can leave you stuck on one level for a long time. SudokuBreaker was built to:
+MeowBreaker levels get hard quickly. Bigger boards and odd-shaped regions can leave you stuck on one level for a long time. SudokuBreaker was built to:
 
 - **Get you unstuck.** See a correct cat placement for any level instantly.
 - **Check your progress.** Ask it to keep the cats and crosses you already placed. It tells you if your partial game can still be finished.
@@ -17,7 +17,7 @@ MeowDoku levels get hard quickly. Bigger boards and odd-shaped regions can leave
 
 ## The game rules
 
-A MeowDoku board is an **N × N** grid (5 ≤ N ≤ 12) split into **N colored regions**. Place exactly **N cats** so that:
+A MeowBreaker board is an **N × N** grid (5 ≤ N ≤ 12) split into **N colored regions**. Place exactly **N cats** so that:
 
 1. **One cat per color.** Each colored region has exactly one cat.
 2. **One cat per row and per column.**
@@ -190,7 +190,7 @@ Errors: `400` invalid crop or missing image · `413` file larger than 10 MB · `
 
 ## Limitations
 
-- Only standard MeowDoku rules are supported, with boards from 5×5 to 12×12.
+- Only standard MeowBreaker rules are supported, with boards from 5×5 to 12×12.
 - Screenshot detection is tuned for the game's flat, pastel look. Unusual themes, heavy compression or overlays can reduce accuracy.
 - The app gives one valid solution. If a puzzle has several, you may see a different one from the game's.
 - The web app is designed for desktop browsers. Painting by dragging may not work on touch screens.
@@ -210,4 +210,4 @@ Run `dotnet test SudokuBreaker.slnx` before opening a pull request.
 
 ## Disclaimer
 
-SudokuBreaker is an independent fan project. It is not affiliated with or endorsed by the makers of the MeowDoku game. Game names and visual styles belong to their owners.
+SudokuBreaker is an independent fan project. It is not affiliated with or endorsed by the makers of the MeowBreaker game. Game names and visual styles belong to their owners.

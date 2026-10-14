@@ -100,7 +100,8 @@ namespace SudokuBreaker.Web.Tests
                 {"imageWidth":800,"imageHeight":1200,"gridBounds":{"x":10,"y":20,"width":500,"height":500},
                  "size":5,"regions":[[0,0,1,1,2],[0,3,1,2,2],[3,3,4,4,2],[3,4,4,1,2],[3,3,4,1,1]],
                  "marks":[{"row":1,"column":2,"mark":"Cat"}],
-                 "isValidBoard":true,"warnings":["check colors"]}
+                 "isValidBoard":true,"warnings":["check colors"],
+                 "regionColors":["#9bd77a",null,"#7fd1c7","#b9a3e3","#8fb8f0"]}
                 """);
             var client = CreateClient(handler);
             using var image = new MemoryStream(new byte[] { 1, 2, 3 });
@@ -116,6 +117,7 @@ namespace SudokuBreaker.Web.Tests
             Assert.Equal(500, outcome.Analysis.GridBounds.Width);
             Assert.Equal(new PlacedMark(1, 2, CellMark.Cat), Assert.Single(outcome.Analysis.Marks));
             Assert.Equal("check colors", Assert.Single(outcome.Analysis.Warnings));
+            Assert.Equal(new string?[] { "#9bd77a", null, "#7fd1c7", "#b9a3e3", "#8fb8f0" }, outcome.Analysis.RegionColors);
         }
 
         [Fact]
@@ -141,14 +143,14 @@ namespace SudokuBreaker.Web.Tests
         public async Task Analyze_returns_problem_when_screenshot_is_rejected()
         {
             var client = CreateClient(new StubHandler(HttpStatusCode.UnprocessableEntity, """
-                {"title":"The screenshot could not be analyzed.","detail":"No MeowDoku board was found.","status":422}
+                {"title":"The screenshot could not be analyzed.","detail":"No MeowBreaker board was found.","status":422}
                 """, "application/problem+json"));
             using var image = new MemoryStream(new byte[] { 1 });
 
             var outcome = await client.AnalyzeAsync(image, "shot.png", "image/png");
 
             Assert.Null(outcome.Analysis);
-            Assert.Contains("No MeowDoku board was found.", outcome.Problem!.Message);
+            Assert.Contains("No MeowBreaker board was found.", outcome.Problem!.Message);
         }
 
         [Fact]

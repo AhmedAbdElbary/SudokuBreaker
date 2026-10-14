@@ -14,7 +14,7 @@ namespace SudokuBreaker.Domain.Tests
 
         public PuzzleTests()
         {
-            _solution = new BacktrackingMeowDokuSolver().Solve(_board, PlacedMarks.None)!;
+            _solution = new BacktrackingMeowBreakerSolver().Solve(_board, PlacedMarks.None)!;
         }
 
         [Fact]

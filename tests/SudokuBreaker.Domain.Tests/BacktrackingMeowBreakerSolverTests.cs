@@ -4,9 +4,9 @@ using SudokuBreaker.Domain.Services.Solvers.BacktrackingMrv;
 
 namespace SudokuBreaker.Domain.Tests
 {
-    public class BacktrackingMeowDokuSolverTests
+    public class BacktrackingMeowBreakerSolverTests
     {
-        private readonly BacktrackingMeowDokuSolver _solver = new BacktrackingMeowDokuSolver();
+        private readonly BacktrackingMeowBreakerSolver _solver = new BacktrackingMeowBreakerSolver();
         private readonly Board _level337 = TestBoards.FromLetters(TestBoards.Level337);
 
         [Fact]

@@ -4,7 +4,7 @@
 Record every check a solver makes (candidate accepted, rejected with a reason, placements, backtracks, dead ends) and replay those steps as an animation. A "Simulate" link on History cards and on the Puzzle details page opens `/puzzles/{id}/simulate`. The page has play/pause, speed, step forward/back, a progress scrubber and a detail toggle. Layer rules (Domain ← Application ← Infrastructure ← API; Web over HTTP only) and SOLID are respected.
 
 ## Decisions (confirmed by user)
-- `IMeowDokuSolver.IsDeterministic`. Both current solvers are deterministic, so their traces are **never stored**. `GET /api/puzzles/{id}/trace` regenerates them on demand.
+- `IMeowBreakerSolver.IsDeterministic`. Both current solvers are deterministic, so their traces are **never stored**. `GET /api/puzzles/{id}/trace` regenerates them on demand.
 - Traces are stored **only for non-deterministic solvers**. The single real solve records the steps, the `Puzzle` is saved as today, and the trace is enqueued to the Application port `ITraceWriteQueue`. Infrastructure implements it with a `Channel` plus a `BackgroundService` that writes to the `PuzzleTraces` table.
 - When a stored trace is missing, the trace is regenerated and returned with `IsRegenerated = true`.
 - Granularity: every check, including the rejection reason (Row, Column, Region, Touching, Crossed). The cap is 100,000 steps; beyond it the trace is flagged `IsTruncated` and carries the real `TotalSteps`.
@@ -21,7 +21,7 @@ Status: **all steps completed.** Full build 0 errors (only the known ImageSharp 
 
 1. Save this plan
 2. Add Domain tracing types (step kinds, reasons, step, recorders)
-3. Add Domain SolverTrace aggregate, ITraceableMeowDokuSolver, IsDeterministic and ISolverTraceRepository
+3. Add Domain SolverTrace aggregate, ITraceableMeowBreakerSolver, IsDeterministic and ISolverTraceRepository
 4. Emit steps in both solvers
 5. Domain tests
 6. Application SolverTraceGenerator, DTOs/mapper, ITraceWriteQueue port

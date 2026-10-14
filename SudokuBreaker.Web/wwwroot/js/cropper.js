@@ -143,6 +143,11 @@ export function dispose(container) {
     container.removeEventListener("pointercancel", state.onUp);
     window.removeEventListener("resize", state.onResize);
     state.image.removeEventListener("load", state.onResize);
+    if (state.image.dataset.objectUrl) {
+        URL.revokeObjectURL(state.image.dataset.objectUrl);
+        delete state.image.dataset.objectUrl;
+    }
+
     state.box.remove();
     states.delete(container);
 }

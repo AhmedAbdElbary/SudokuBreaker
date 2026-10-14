@@ -7,7 +7,7 @@
 
 ## 1. Summary
 
-SudokuBreaker is a .NET 10 solution that solves MeowDoku puzzles. It has two parts:
+SudokuBreaker is a .NET 10 solution that solves MeowBreaker puzzles. It has two parts:
 
 - **SudokuBreaker.API**: an ASP.NET Core Web API (controllers). It owns solving, screenshot recognition and SQLite persistence.
 - **SudokuBreaker.Web**: a Blazor Web App (Interactive Server). It is the user interface and calls the API over HTTP using a typed `HttpClient`.
@@ -67,7 +67,7 @@ SudokuBreaker/
 
 These shape the design. Changing any of them affects several parts of the code.
 
-1. **Rules:** a standard MeowDoku board has N regions, one cat per row, column and region, and cats may not touch in any of the 8 directions.
+1. **Rules:** a standard MeowBreaker board has N regions, one cat per row, column and region, and cats may not touch in any of the 8 directions.
 2. **Board size:** 5 ≤ N ≤ 12 (`Board.MinSize`/`MaxSize`, `GridDetector`, `BoardEditor`).
 3. **Region IDs** are any non-negative integers with exactly N distinct values. They are **renumbered by first appearance** for fingerprints and recognition output.
 4. **Marks:** `Cat` and `Crossed` are hints the user already placed. They are only used when `RespectPlacedMarks = true`. Otherwise they are dropped before fingerprinting and storage.
@@ -332,7 +332,7 @@ cloudflared tunnel --url http://localhost:5244                 # terminal 3
 | `InvalidOperationException: Connection string 'SudokuBreaker' is not configured` | Config is missing. | Set `ConnectionStrings__SudokuBreaker`. |
 | `Configuration value 'Api:BaseUrl' is missing` | Web config is missing. | Set `Api__BaseUrl`. |
 | `/analyze` returns 415 | Wrong MIME type in the multipart part. | Send `image/png`, `image/jpeg`, `image/webp`, `image/bmp` or `image/gif`. |
-| `/analyze` returns 422 "No MeowDoku board was found" | Detection failed. | Use a manual crop (`cropX/Y/Width/Height`). |
+| `/analyze` returns 422 "No MeowBreaker board was found" | Detection failed. | Use a manual crop (`cropX/Y/Width/Height`). |
 | Wrong N or merged colors | Low contrast or similar colors. | Use a manual crop, then fix the regions in the editor. |
 | Solve returns 400 with `conflictingCells` | Your given cats break a rule. | Remove or move the highlighted cats. |
 | UI reconnect banner | The SignalR circuit was lost (server restart or proxy without WebSockets). | Enable WebSockets and sticky sessions. |

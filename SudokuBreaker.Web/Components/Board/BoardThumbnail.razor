@@ -5,7 +5,7 @@
         {
             var cat = _editor.IsSolutionCat(row, column) || _editor.MarkAt(row, column) == CellMark.Cat;
             <span class="thumb-cell @(cat ? "cat" : null)"
-                  style="background-color: @RegionPalette.CssColorOf(_editor.RegionAt(row, column)); --row: @row"></span>
+                  style="background-color: @_editor.ColorOf(_editor.RegionAt(row, column)); --row: @row"></span>
         }
     }
 </div>

@@ -6,7 +6,7 @@ namespace SudokuBreaker.Domain.Services.Solvers.BacktrackingMrv
     /// <summary>
     /// Backtracking solver that always fills the region with the fewest remaining candidates first.
     /// </summary>
-    public sealed class BacktrackingMeowDokuSolver : ITraceableMeowDokuSolver
+    public sealed class BacktrackingMeowBreakerSolver : ITraceableMeowBreakerSolver
     {
         public SolverAlgorithm Algorithm => SolverAlgorithm.BacktrackingMrv;
 

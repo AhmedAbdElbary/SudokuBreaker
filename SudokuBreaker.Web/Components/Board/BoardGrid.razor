@@ -2,7 +2,7 @@
      @key="Editor.SolutionVersion"
      style="--board-size: @Editor.Size"
      role="grid"
-     aria-label="MeowDoku board"
+     aria-label="MeowBreaker board"
      @onmouseup="StopDrag"
      @onmouseleave="StopDrag">
     @if (Editor.HasSolution)
@@ -12,7 +12,7 @@
     @for (var row = 0; row < Editor.Size; row++)
     {
         var r = row;
-        <div class="meow-row" role="row">
+        <div class="meowbreaker-row" role="row">
             @for (var column = 0; column < Editor.Size; column++)
             {
                 var c = column;
@@ -21,7 +21,7 @@
                 <div class="@CellClass(r, c, solutionCat)"
                      role="gridcell"
                      title="@CellTitle(r, c)"
-                     style="background-color: @RegionPalette.CssColorOf(Editor.RegionAt(r, c)); --row: @r; --col: @c"
+                     style="background-color: @Editor.ColorOf(Editor.RegionAt(r, c)); --row: @r; --col: @c"
                      @onmousedown="() => StartDrag(r, c)"
                      @onmouseenter="() => Drag(r, c)"
                      @onmousedown:preventDefault="true">
@@ -78,11 +78,11 @@
     private void StopDrag() => _dragging = false;
 
     private string BoardClass =>
-        "meow-board" + (Interactive ? " interactive" : null) + (Editor.HasSolution ? " solved" : null);
+        "meowbreaker-board" + (Interactive ? " interactive" : null) + (Editor.HasSolution ? " solved" : null);
 
     private string CellClass(int row, int column, bool solutionCat)
     {
-        var css = Editor.IsConflict(row, column) ? "meow-cell conflict" : "meow-cell";
+        var css = Editor.IsConflict(row, column) ? "meowbreaker-cell conflict" : "meowbreaker-cell";
         if (!Editor.HasSolution)
         {
             return css;
@@ -92,5 +92,5 @@
     }
 
     private string CellTitle(int row, int column) =>
-        $"Row {row + 1}, column {column + 1} ({RegionPalette.NameOf(Editor.RegionAt(row, column))})";
+        $"Row {row + 1}, column {column + 1} ({Editor.NameOf(Editor.RegionAt(row, column))})";
 }

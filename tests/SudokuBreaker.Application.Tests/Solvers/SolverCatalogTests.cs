@@ -8,7 +8,7 @@ namespace SudokuBreaker.Application.Tests.Solvers
 {
     public class SolverCatalogTests
     {
-        private readonly BacktrackingMeowDokuSolver _mrv = new BacktrackingMeowDokuSolver();
+        private readonly BacktrackingMeowBreakerSolver _mrv = new BacktrackingMeowBreakerSolver();
         private readonly RowByRowBacktrackingSolver _rowByRow = new RowByRowBacktrackingSolver();
 
         [Fact]
@@ -17,7 +17,7 @@ namespace SudokuBreaker.Application.Tests.Solvers
             var catalog = new SolverCatalog(Solvers(_mrv, _rowByRow), new SolverOptions());
 
             Assert.Same(_mrv, catalog.Default);
-            Assert.Equal(new IMeowDokuSolver[] { _mrv, _rowByRow }, catalog.Enabled);
+            Assert.Equal(new IMeowBreakerSolver[] { _mrv, _rowByRow }, catalog.Enabled);
         }
 
         [Fact]
@@ -52,7 +52,7 @@ namespace SudokuBreaker.Application.Tests.Solvers
         public void Constructor_DuplicateAlgorithm_Throws()
         {
             Assert.Throws<InvalidOperationException>(
-                () => new SolverCatalog(Solvers(_mrv, new BacktrackingMeowDokuSolver()), new SolverOptions()));
+                () => new SolverCatalog(Solvers(_mrv, new BacktrackingMeowBreakerSolver()), new SolverOptions()));
         }
 
         [Theory]
@@ -82,6 +82,6 @@ namespace SudokuBreaker.Application.Tests.Solvers
             Assert.Throws<UnsupportedSolverAlgorithmException>(() => catalog.Resolve("row-by-row"));
         }
 
-        private static IMeowDokuSolver[] Solvers(params IMeowDokuSolver[] solvers) => solvers;
+        private static IMeowBreakerSolver[] Solvers(params IMeowBreakerSolver[] solvers) => solvers;
     }
 }

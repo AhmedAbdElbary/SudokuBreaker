@@ -1,10 +1,10 @@
-# MeowDoku Solver (SudokuBreaker) – Phased DDD Implementation
+# MeowBreaker Solver (SudokuBreaker) – Phased DDD Implementation
 
 > **Status:** all phases complete. This is the original plan, updated to match what was actually built.
 > **Related:** [README.md](../../README.md) · [DEVELOPER.md](../DEVELOPER.md) · [ARCHITECTURE.md](../ARCHITECTURE.md) · [AGENTS.md](../../AGENTS.md)
 
 ## Understanding
-Build a website for solving MeowDoku. The user uploads a screenshot, optionally crops it by hand, and can choose whether cats/X marks already in the screenshot are kept. The server finds the color regions and the cell marks, and the user can fix them in an editable grid before solving. The backend places the cats (one per row, column and region, never touching, including diagonally). Results are stored in SQLite and looked up by a SHA-256 fingerprint of the board, so a puzzle seen before is not solved again. The work is split into phases; each phase ends with a usable, tested result.
+Build a website for solving MeowBreaker. The user uploads a screenshot, optionally crops it by hand, and can choose whether cats/X marks already in the screenshot are kept. The server finds the color regions and the cell marks, and the user can fix them in an editable grid before solving. The backend places the cats (one per row, column and region, never touching, including diagonally). Results are stored in SQLite and looked up by a SHA-256 fingerprint of the board, so a puzzle seen before is not solved again. The work is split into phases; each phase ends with a usable, tested result.
 
 ## Assumptions
 - Keep the existing SudokuBreaker.* projects and SudokuBreaker.slnx. All projects target net10.0. Domain has no NuGet packages.
@@ -18,7 +18,7 @@ Build a website for solving MeowDoku. The user uploads a screenshot, optionally 
 - Value objects: CellPosition, RegionId, CellMark (None/Cat/Crossed), Board, PlacedMarks, Solution.
 - BoardFingerprint: renumber regions in order of first appearance (row by row), add the marks when they are respected, then SHA-256 to a hex string.
 - Puzzle aggregate and PuzzleStatus. Domain exceptions: InvalidBoardException, InvalidPlacedMarksException, InvalidSolutionException.
-- IMeowDokuSolver, implemented as BacktrackingMeowDokuSolver (occupancy arrays, tries the most constrained region first, honors given marks).
+- IMeowBreakerSolver, implemented as BacktrackingMeowBreakerSolver (occupancy arrays, tries the most constrained region first, honors given marks).
 - IPuzzleRepository interface.
 - Remove the draft SudokuCell, SudokuGrid and SudokuCellContent classes.
 
@@ -73,7 +73,7 @@ Build a website for solving MeowDoku. The user uploads a screenshot, optionally 
 - Removed leftover empty `.new` files.
 
 ## Key Files
-- SudokuBreaker.Domain/Models/*, Services/BacktrackingMeowDokuSolver.cs, Models/BoardFingerprint.cs
+- SudokuBreaker.Domain/Models/*, Services/Solvers/BacktrackingMrv/BacktrackingMeowBreakerSolver.cs, Models/BoardFingerprint.cs
 - SudokuBreaker.Application/Puzzles/* (Commands, Queries, Dtos, PuzzleMapper), Screenshots/*, Abstractions/*
 - SudokuBreaker.Infrastructure/Persistence/*, ImageProcessing/* (ImageSharpGridRecognizer, BoardLocator, GridDetector, RegionClusterer, MarkClassifier, Picture)
 - SudokuBreaker.API/Controllers/PuzzlesController.cs, ScreenshotsController.cs, Program.cs
@@ -94,7 +94,7 @@ Build a website for solving MeowDoku. The user uploads a screenshot, optionally 
 - ✅ **Phase 1: Retarget Domain/Application to net10.0, wire project references and remove draft SudokuCell/SudokuGrid/SudokuCellContent**
 - ✅ **Phase 1: Create Domain value objects (CellPosition, RegionId, CellMark, Board, PlacedMarks, Solution, BoardFingerprint)**
 - ✅ **Phase 1: Create Puzzle aggregate, PuzzleStatus, domain exceptions and IPuzzleRepository**
-- ✅ **Phase 1: Implement BacktrackingMeowDokuSolver with givens support**
+- ✅ **Phase 1: Implement BacktrackingMeowBreakerSolver with givens support**
 - ✅ **Phase 1: Create Domain.Tests (Board validation, fingerprint canonicalization, solver on level 337, givens/conflicts) and run them**
 - ✅ **Phase 2: Create Application DTOs, SolvePuzzle handler and AddApplication DI**
 - ✅ **Phase 2: Replace API template with PuzzlesController solve endpoint, ProblemDetails, CORS and .http sample**

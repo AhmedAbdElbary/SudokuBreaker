@@ -116,7 +116,8 @@ namespace SudokuBreaker.Web.Api
         int[][] Regions,
         IReadOnlyList<PlacedMark> Marks,
         bool IsValidBoard,
-        IReadOnlyList<string> Warnings);
+        IReadOnlyList<string> Warnings,
+        IReadOnlyList<string?>? RegionColors = null);
 
     /// <summary>
     /// Either a detected board layout or a problem describing why the screenshot was rejected.

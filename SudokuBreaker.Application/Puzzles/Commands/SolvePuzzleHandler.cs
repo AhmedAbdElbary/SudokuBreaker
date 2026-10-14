@@ -120,13 +120,13 @@ namespace SudokuBreaker.Application.Puzzles.Commands
         /// because deterministic ones can regenerate their trace on demand.
         /// </summary>
         /// <returns>The trace to store, or null when none is needed.</returns>
-        private SolverTrace? Solve(Puzzle puzzle, IMeowDokuSolver solver, CancellationToken cancellationToken)
+        private SolverTrace? Solve(Puzzle puzzle, IMeowBreakerSolver solver, CancellationToken cancellationToken)
         {
             Solution? solution;
             SolverTrace? trace = null;
 
             var started = _timeProvider.GetTimestamp();
-            if (!solver.IsDeterministic && solver is ITraceableMeowDokuSolver traceable)
+            if (!solver.IsDeterministic && solver is ITraceableMeowBreakerSolver traceable)
             {
                 var result = _traceGenerator.Solve(puzzle, traceable, cancellationToken);
                 solution = result.Solution;

@@ -5,7 +5,7 @@ using SixLabors.ImageSharp.PixelFormats;
 namespace SudokuBreaker.Infrastructure.Tests.ImageProcessing
 {
     /// <summary>
-    /// Draws MeowDoku-like screenshots: page background, header, pastel regions, thin cell lines,
+    /// Draws MeowBreaker-like screenshots: page background, header, pastel regions, thin cell lines,
     /// thick region borders and optional cat/cross icons in the middle of cells.
     /// </summary>
     internal sealed class ScreenshotBuilder

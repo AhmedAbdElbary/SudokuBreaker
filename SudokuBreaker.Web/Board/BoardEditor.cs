@@ -11,7 +11,7 @@ namespace SudokuBreaker.Web.Board
     }
 
     /// <summary>
-    /// UI state for a MeowDoku board being entered by hand: colored regions, placed marks and the last solution.
+    /// UI state for a MeowBreaker board being entered by hand: colored regions, placed marks and the last solution.
     /// </summary>
     public sealed class BoardEditor
     {
@@ -23,6 +23,7 @@ namespace SudokuBreaker.Web.Board
         private CellMark[,] _marks = new CellMark[0, 0];
         private readonly HashSet<CellPosition> _solutionCats = new();
         private readonly HashSet<CellPosition> _conflicts = new();
+        private string?[]? _customColors;
 
         public BoardEditor(int size = DefaultSize)
         {
@@ -74,6 +75,7 @@ namespace SudokuBreaker.Web.Board
             }
 
             Size = size;
+            _customColors = null;
             _regions = new int[size, size];
             _marks = new CellMark[size, size];
             for (var row = 0; row < size; row++)
@@ -88,7 +90,24 @@ namespace SudokuBreaker.Web.Board
             ClearResult();
         }
 
-        public void Load(int[][] regions, IEnumerable<PlacedMark>? marks = null)
+        /// <summary>
+        /// CSS color of a region: the screenshot color when one was loaded, otherwise the palette color.
+        /// </summary>
+        public string ColorOf(int region) =>
+            _customColors is { } colors && region >= 0 && region < colors.Length && colors[region] is { } color
+                ? color
+                : RegionPalette.CssColorOf(region);
+
+        private static bool IsHexColor(string? value) =>
+            value is { Length: 7 } && value[0] == '#' && value.AsSpan(1).IndexOfAnyExcept("0123456789abcdefABCDEF") < 0;
+
+        /// <summary>
+        /// Display name of a region; neutral when screenshot colors replace the named palette.
+        /// </summary>
+        public string NameOf(int region) =>
+            _customColors is null ? RegionPalette.NameOf(region) : $"Region {region + 1}";
+
+        public void Load(int[][] regions, IEnumerable<PlacedMark>? marks = null, IReadOnlyList<string?>? regionColors = null)
         {
             ArgumentNullException.ThrowIfNull(regions);
             var size = regions.Length;
@@ -113,6 +132,18 @@ namespace SudokuBreaker.Web.Board
                     }
 
                     _regions[row, column] = index;
+                }
+            }
+
+            if (regionColors is not null)
+            {
+                _customColors = new string?[size];
+                foreach (var (id, index) in palette)
+                {
+                    if (id >= 0 && id < regionColors.Count && IsHexColor(regionColors[id]))
+                    {
+                        _customColors[index] ??= regionColors[id];
+                    }
                 }
             }
 
@@ -187,7 +218,7 @@ namespace SudokuBreaker.Web.Board
             var missing = Enumerable.Range(0, Size).Where(region => CellCount(region) == 0).ToList();
             if (missing.Count > 0)
             {
-                errors.Add($"Every color must be used: {string.Join(", ", missing.Select(RegionPalette.NameOf))} " +
+                errors.Add($"Every color must be used: {string.Join(", ", missing.Select(NameOf))} " +
                     $"{(missing.Count == 1 ? "has" : "have")} no cells.");
             }
 

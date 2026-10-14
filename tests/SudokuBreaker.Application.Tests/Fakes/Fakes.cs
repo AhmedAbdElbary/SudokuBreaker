@@ -58,15 +58,15 @@ namespace SudokuBreaker.Application.Tests.Fakes
     /// <summary>
     /// Real solver that counts how often it is called. Wraps the backtracking MRV solver unless another is given.
     /// </summary>
-    internal sealed class CountingSolver : ITraceableMeowDokuSolver
+    internal sealed class CountingSolver : ITraceableMeowBreakerSolver
     {
-        private readonly ITraceableMeowDokuSolver _inner;
+        private readonly ITraceableMeowBreakerSolver _inner;
         private readonly bool? _isDeterministic;
 
         /// <param name="isDeterministic">Overrides the inner solver's value, e.g. to simulate a non-deterministic algorithm.</param>
-        public CountingSolver(ITraceableMeowDokuSolver? inner = null, bool? isDeterministic = null)
+        public CountingSolver(ITraceableMeowBreakerSolver? inner = null, bool? isDeterministic = null)
         {
-            _inner = inner ?? new BacktrackingMeowDokuSolver();
+            _inner = inner ?? new BacktrackingMeowBreakerSolver();
             _isDeterministic = isDeterministic;
         }
 
@@ -96,7 +96,7 @@ namespace SudokuBreaker.Application.Tests.Fakes
         /// <summary>
         /// Catalog with every given solver enabled; the first one is the default.
         /// </summary>
-        public static SolverCatalog Catalog(params IMeowDokuSolver[] solvers) =>
+        public static SolverCatalog Catalog(params IMeowBreakerSolver[] solvers) =>
             new SolverCatalog(solvers, new SolverOptions());
     }
 

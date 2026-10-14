@@ -6,8 +6,8 @@
 <PageTitle>Solve · SudokuBreaker</PageTitle>
 
 <header class="sb-page-header home-hero">
-	<span class="sb-eyebrow">🐾 MeowDoku solver</span>
-	<h1>Solve a MeowDoku</h1>
+	<span class="sb-eyebrow">🐾 MeowBreaker solver</span>
+	<h1>Solve a MeowBreaker</h1>
 	<p class="sb-lead mb-0">
 		Paint the colored regions, optionally place cats (🐱) or crosses (✕) that are already on your board, then solve.
 	</p>
@@ -96,9 +96,9 @@
 						var r = region;
 						<button type="button"
 								class="swatch @(_editor.SelectedRegion == r ? "selected" : null)"
-								style="background-color: @RegionPalette.CssColorOf(r)"
-								title="@RegionPalette.NameOf(r) (@_editor.CellCount(r) cells)"
-								aria-label="@RegionPalette.NameOf(r)"
+								style="background-color: @_editor.ColorOf(r)"
+								title="@_editor.NameOf(r) (@_editor.CellCount(r) cells)"
+								aria-label="@_editor.NameOf(r)"
 								@onclick="() => _editor.SelectedRegion = r">
 							@_editor.CellCount(r)
 						</button>
@@ -330,30 +330,20 @@
 		}
 
 		_analyzing = true;
-		try
+		var bytes = await ReadBrowserFileAsync(e.File);
+		if (bytes is null)
 		{
-			var bytes = await ReadBrowserFileAsync(e.File);
-			if (bytes is null)
-			{
-				_error = "The screenshot could not be read from your browser. Make sure the file still exists, " +
-						 "is fully saved (not syncing or locked) and try again. If the problem persists, " +
-						 "the connection may be limited by a proxy such as Cloudflare; try a smaller image.";
-				_analyzing = false;
-				return;
-			}
-			_screenshot = bytes;
-			_screenshotName = e.File.Name;
-			_screenshotType = e.File.ContentType;
-			_crop = null;
-			_detectedBounds = null;
-		}
-		catch (IOException ex)
-		{
-			Logger.LogWarning(ex, "Reading the uploaded screenshot failed");
-			_error = "The screenshot could not be read. Try again.";
+			_error = "The screenshot could not be read from your browser. Make sure the file still exists, " +
+					 "is fully saved (not syncing or locked) and try again. If the problem persists, " +
+					 "the connection may be limited by a proxy such as Cloudflare; try a smaller image.";
 			_analyzing = false;
 			return;
 		}
+		_screenshot = bytes;
+		_screenshotName = e.File.Name;
+		_screenshotType = e.File.ContentType;
+		_crop = null;
+		_detectedBounds = null;
 
 		if (_cropper is not null && _fileInput?.Element is { } input)
 		{
@@ -407,7 +397,7 @@
 			var outcome = await Api.AnalyzeAsync(stream, _screenshotName, _screenshotType, crop);
 			if (outcome.Analysis is { } analysis)
 			{
-				_editor.Load(analysis.Regions, analysis.Marks);
+				_editor.Load(analysis.Regions, analysis.Marks, analysis.RegionColors);
 				_newSize = analysis.Size;
 				_detectedBounds = analysis.GridBounds;
 				OnBoardChanged();

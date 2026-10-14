@@ -12,7 +12,7 @@ This file gives AI agents (Copilot, Codex, Claude, Cursor, etc.) everything they
 
 ## 1. What this project is
 
-**SudokuBreaker** solves **MeowDoku** puzzles: on an N×N board split into N colored regions, place N cats so there is exactly one per row, column and region, and no two cats touch (diagonals included). Users paint the board in a Blazor UI or upload a screenshot that is analyzed with ImageSharp. They can optionally keep the cats and crosses already placed. Results are stored in SQLite and deduplicated by a SHA-256 fingerprint.
+**SudokuBreaker** solves **MeowBreaker** puzzles: on an N×N board split into N colored regions, place N cats so there is exactly one per row, column and region, and no two cats touch (diagonals included). Users paint the board in a Blazor UI or upload a screenshot that is analyzed with ImageSharp. They can optionally keep the cats and crosses already placed. Results are stored in SQLite and deduplicated by a SHA-256 fingerprint.
 
 ## 2. Ground truth facts
 
@@ -27,7 +27,7 @@ This file gives AI agents (Copilot, Codex, Claude, Cursor, etc.) everything they
 | Web URL (dev) | http://localhost:5244 (https 7001) |
 | Web → API config | `SudokuBreaker.Web/appsettings.json` → `Api:BaseUrl` = `http://localhost:5232/` |
 | DB | SQLite `Data Source=sudokubreaker.db` (relative to the API working directory). Migrations run automatically at API startup |
-| Test baseline | **217 passing** (Domain 101, Application 52, Web 40, Infrastructure 24) |
+| Test baseline | **236 passing** (Domain 101, Application 53, Web 57, Infrastructure 25) |
 | Build baseline | **0 errors**; only the known NU1902/NU1903 ImageSharp audit warnings (ImageSharp stays pinned) |
 
 ## 3. Architecture rules (do not break)
@@ -53,14 +53,14 @@ Domain  ←  Application  ←  Infrastructure  ←  API          Web ──HTTP�
 - `Puzzle`: `Created → Solved | Unsolvable` only, once.
 - `BoardFingerprint`: SHA-256 of `v2;{algorithm};{N};{regions renumbered by first appearance};{sorted marks}`. Marks are only included when `RespectPlacedMarks` is true; each solver algorithm has its own cache entries. **Changing the canonical format invalidates all stored fingerprints.** Bump the `v2` prefix and plan a migration if you must change it.
 - The solver tracks row, column and region occupancy with `bool[]` arrays; there is no solver-side size cap beyond `Board.MaxSize`.
-- Solver traces (`Domain/Models/Tracing/`): `ITraceableMeowDokuSolver` emits `Given`, `Candidate`, `Rejected` (with `RejectionReason`), `Placed`, `Backtracked` and `DeadEnd` steps. At most **100,000** steps are kept (`CappedSolverStepRecorder`); `TotalSteps` still counts all. Deterministic solvers (`IsDeterministic = true`, all current ones) are **not persisted** – their traces are regenerated on demand. Non-deterministic solvers record during the real solve and are saved asynchronously to `PuzzleTraces` through `ITraceWriteQueue` (bounded channel, drops when full; a missing trace is regenerated with `isRegenerated = true`).
+- Solver traces (`Domain/Models/Tracing/`): `ITraceableMeowBreakerSolver` emits `Given`, `Candidate`, `Rejected` (with `RejectionReason`), `Placed`, `Backtracked` and `DeadEnd` steps. At most **100,000** steps are kept (`CappedSolverStepRecorder`); `TotalSteps` still counts all. Deterministic solvers (`IsDeterministic = true`, all current ones) are **not persisted** – their traces are regenerated on demand. Non-deterministic solvers record during the real solve and are saved asynchronously to `PuzzleTraces` through `ITraceWriteQueue` (bounded channel, drops when full; a missing trace is regenerated with `isRegenerated = true`).
 
 ## 5. Where things live
 
 | Task | File(s) |
 |---|---|
 | Game rules / validation | `SudokuBreaker.Domain/Models/*.cs` |
-| Solver algorithms | `SudokuBreaker.Domain/Services/Solvers/<Algorithm>/` (`BacktrackingMrv`, `RowByRow`), contract `IMeowDokuSolver`, ids in `Models/SolverAlgorithm.cs` |
+| Solver algorithms | `SudokuBreaker.Domain/Services/Solvers/<Algorithm>/` (`BacktrackingMrv`, `RowByRow`), contract `IMeowBreakerSolver`, ids in `Models/SolverAlgorithm.cs` |
 | Algorithm selection / config | `SudokuBreaker.Application/Solvers/` (`SolverCatalog`, `SolverOptions`), API `appsettings.json` → `Solvers` |
 | Solve use case + caching | `SudokuBreaker.Application/Puzzles/Commands/SolvePuzzleHandler.cs` |
 | DTOs / mapping | `SudokuBreaker.Application/Puzzles/Dtos/PuzzleDtos.cs`, `PuzzleMapper.cs` |
@@ -70,7 +70,7 @@ Domain  ←  Application  ←  Infrastructure  ←  API          Web ──HTTP�
 | HTTP endpoints | `SudokuBreaker.API/Controllers/PuzzlesController.cs`, `ScreenshotsController.cs` |
 | Error mapping | `SudokuBreaker.API/ErrorHandling/*.cs` |
 | UI page | `SudokuBreaker.Web/Components/Pages/Home.razor` (+ `History.razor`, `PuzzleDetails.razor`, `Simulate.razor`) |
-playback logic `Web/Simulation/SimulationPlayer.cs` (testable), explanation logic `Web/Simulation/SearchPath.cs`, `ExclusionMap.cs`, `SearchStatistics.cs`, `StepNarrator.cs` (testable)
+| Solver simulation | `SudokuBreaker.Web/Components/Board/SimulationBoard.razor`, playback logic `Web/Simulation/SimulationPlayer.cs` (testable), explanation logic `Web/Simulation/SearchPath.cs`, `ExclusionMap.cs`, `SearchStatistics.cs`, `StepNarrator.cs` (testable) |
 | Board rendering / style | `SudokuBreaker.Web/Components/Board/BoardGrid.razor` (+ `.razor.css`) |
 | Editor logic (testable) | `SudokuBreaker.Web/Board/BoardEditor.cs`, `RegionPalette.cs` |
 | Crop UI | `SudokuBreaker.Web/Components/Board/ImageCropper.razor`, `wwwroot/js/cropper.js` |
@@ -113,7 +113,7 @@ dotnet ef migrations add <Name> --project SudokuBreaker.Infrastructure --startup
 ## 7. Definition of done for any change
 
 1. `dotnet build SudokuBreaker.slnx` → **0 warnings, 0 errors** (warnings count as regressions).
-2. `dotnet test SudokuBreaker.slnx` → all tests pass. The count must be ≥ 154 unless tests were removed on purpose.
+2. `dotnet test SudokuBreaker.slnx` → all tests pass. The count must be ≥ 236 unless tests were removed on purpose.
 3. New behavior has tests in the matching test project (see the conventions below).
 4. Layer rules (§3) still hold. Domain still has no packages.
 5. Contract changes are mirrored in the Web models and client tests.
@@ -168,7 +168,7 @@ When asked to review or audit:
 // 200 →
 { "imageWidth": 700, "imageHeight": 700, "gridBounds": { "x": 40, "y": 200, "width": 301, "height": 301 },
   "size": 5, "regions": [[...]], "marks": [{ "row": 1, "column": 2, "mark": "Cat" }],
-  "isValidBoard": true, "warnings": [] }
+  "isValidBoard": true, "warnings": [], "regionColors": ["#9b7ad8", ...] }
 // 400 bad crop/no image · 413 >10 MB · 415 bad MIME · 422 not recognized
 
 // GET /api/puzzles/algorithms    → 200 { "default": "backtracking-mrv", "algorithms": [{ "id", "displayName" }] }

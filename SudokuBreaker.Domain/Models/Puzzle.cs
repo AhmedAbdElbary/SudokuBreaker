@@ -3,7 +3,7 @@ using SudokuBreaker.Domain.Exceptions;
 namespace SudokuBreaker.Domain.Models
 {
     /// <summary>
-    /// Aggregate root representing one MeowDoku puzzle and its solving outcome.
+    /// Aggregate root representing one MeowBreaker puzzle and its solving outcome.
     /// </summary>
     public sealed class Puzzle
     {

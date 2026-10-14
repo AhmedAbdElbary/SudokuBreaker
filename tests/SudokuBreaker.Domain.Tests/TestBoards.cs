@@ -5,7 +5,7 @@ namespace SudokuBreaker.Domain.Tests
     internal static class TestBoards
     {
         /// <summary>
-        /// Level 337 from the MeowDoku screenshot. Letters are colors:
+        /// Level 337 from the MeowBreaker screenshot. Letters are colors:
         /// G green, P pink, T teal, V violet, B blue, L light pink, Y yellow, O orange, S steel blue.
         /// </summary>
         public static readonly string[] Level337 =

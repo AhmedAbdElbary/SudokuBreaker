@@ -19,8 +19,8 @@ namespace SudokuBreaker.Application
             services.TryAddSingleton(TimeProvider.System);
 
             // Register every algorithm here; configuration decides which ones clients can use.
-            services.AddSingleton<IMeowDokuSolver, BacktrackingMeowDokuSolver>();
-            services.AddSingleton<IMeowDokuSolver, RowByRowBacktrackingSolver>();
+            services.AddSingleton<IMeowBreakerSolver, BacktrackingMeowBreakerSolver>();
+            services.AddSingleton<IMeowBreakerSolver, RowByRowBacktrackingSolver>();
             services.AddSingleton(solverOptions ?? new SolverOptions());
             services.AddSingleton<SolverCatalog>();
             services.AddSingleton<SolverTraceGenerator>();

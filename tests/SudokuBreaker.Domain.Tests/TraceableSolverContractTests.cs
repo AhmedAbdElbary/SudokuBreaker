@@ -7,7 +7,7 @@ using SudokuBreaker.Domain.Services.Solvers.RowByRow;
 namespace SudokuBreaker.Domain.Tests
 {
     /// <summary>
-    /// Behavior every <see cref="ITraceableMeowDokuSolver"/> must share. Add new traceable algorithms to <see cref="Solvers"/>.
+    /// Behavior every <see cref="ITraceableMeowBreakerSolver"/> must share. Add new traceable algorithms to <see cref="Solvers"/>.
     /// </summary>
     public class TraceableSolverContractTests
     {
@@ -15,7 +15,7 @@ namespace SudokuBreaker.Domain.Tests
 
         public static TheoryData<string> Solvers => new TheoryData<string>
         {
-            nameof(BacktrackingMeowDokuSolver),
+            nameof(BacktrackingMeowBreakerSolver),
             nameof(RowByRowBacktrackingSolver),
         };
 
@@ -119,7 +119,7 @@ namespace SudokuBreaker.Domain.Tests
             var recorder = new CappedSolverStepRecorder();
             var marks = TestBoards.Marks((7, 4, CellMark.Cat));
 
-            new BacktrackingMeowDokuSolver().Solve(_level337, marks, recorder);
+            new BacktrackingMeowBreakerSolver().Solve(_level337, marks, recorder);
 
             Assert.Equal(SolverStep.Given(new CellPosition(7, 4)), recorder.Steps[0]);
         }
@@ -154,9 +154,9 @@ namespace SudokuBreaker.Domain.Tests
             return cats.OrderBy(c => c.Row).ThenBy(c => c.Column).ToArray();
         }
 
-        private static ITraceableMeowDokuSolver Create(string solverName) => solverName switch
+        private static ITraceableMeowBreakerSolver Create(string solverName) => solverName switch
         {
-            nameof(BacktrackingMeowDokuSolver) => new BacktrackingMeowDokuSolver(),
+            nameof(BacktrackingMeowBreakerSolver) => new BacktrackingMeowBreakerSolver(),
             nameof(RowByRowBacktrackingSolver) => new RowByRowBacktrackingSolver(),
             _ => throw new ArgumentOutOfRangeException(nameof(solverName), solverName, null)
         };

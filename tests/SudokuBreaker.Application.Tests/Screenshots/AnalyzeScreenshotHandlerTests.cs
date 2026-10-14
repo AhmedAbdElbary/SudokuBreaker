@@ -28,6 +28,18 @@ namespace SudokuBreaker.Application.Tests.Screenshots
         }
 
         [Fact]
+        public async Task Passes_region_colors_through()
+        {
+            var colors = new string?[] { "#9bd77a", null, "#7fd1c7", "#b9a3e3", "#8fb8f0", "#d6ea7c", "#f6dd72", "#f5b26b", "#c9ced6" };
+            var recognizer = new FakeRecognizer(new GridRecognition(
+                100, 100, new PixelRectangle(0, 0, 100, 100), TestBoards.Level337, Array.Empty<RecognizedMark>(), Array.Empty<string>(), colors));
+
+            var result = await new AnalyzeScreenshotHandler(recognizer).HandleAsync(new AnalyzeScreenshotCommand(Stream.Null));
+
+            Assert.Equal(colors, result.RegionColors);
+        }
+
+        [Fact]
         public async Task Without_crop_passes_null()
         {
             var recognizer = new FakeRecognizer(new GridRecognition(

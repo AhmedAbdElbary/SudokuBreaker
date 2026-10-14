@@ -11,6 +11,7 @@ namespace SudokuBreaker.Application.Screenshots
 
     /// <param name="IsValidBoard">True when <paramref name="Regions"/> already forms a valid board that can be solved as is.</param>
     /// <param name="Marks">Cats and crosses already visible in the screenshot.</param>
+    /// <param name="RegionColors">Average <c>#rrggbb</c> color per region id; null entries for regions without cells.</param>
     public sealed record ScreenshotAnalysisDto(
         int ImageWidth,
         int ImageHeight,
@@ -19,7 +20,8 @@ namespace SudokuBreaker.Application.Screenshots
         int[][] Regions,
         IReadOnlyList<PlacedMarkDto> Marks,
         bool IsValidBoard,
-        IReadOnlyList<string> Warnings);
+        IReadOnlyList<string> Warnings,
+        IReadOnlyList<string?>? RegionColors = null);
 
     /// <summary>
     /// Detects the board in a screenshot. The result is a proposal the user can correct before solving; nothing is stored.
@@ -63,7 +65,8 @@ namespace SudokuBreaker.Application.Screenshots
                     .Select(m => new PlacedMarkDto(m.Row, m.Column, (CellMarkDto)m.Mark))
                     .ToList(),
                 isValid,
-                warnings);
+                warnings,
+                recognition.RegionColors);
         }
     }
 }

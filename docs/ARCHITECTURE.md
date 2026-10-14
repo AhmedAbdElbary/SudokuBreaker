@@ -51,8 +51,8 @@ The arrows point toward stable abstractions (the Dependency Inversion Principle)
 |---|---|---|
 | **Domain-Driven Design – Aggregate Root** | `Puzzle` | It is the only consistency boundary. Status changes (`MarkSolved`/`MarkUnsolvable`) enforce the invariants. |
 | **Value Objects** | `Board`, `CellPosition`, `RegionId`, `PlacedMarks`, `Solution`, `BoardFingerprint`, `SolverAlgorithm` | Immutable and validated when constructed. Equality is by value (record structs where it makes sense). |
-| **Domain Service** | `IMeowDokuSolver` / `BacktrackingMeowDokuSolver`, `RowByRowBacktrackingSolver` | Solving is a stateless operation over value objects. It does not belong on the aggregate. |
-| **Strategy + registry** | `IMeowDokuSolver` implementations selected by `SolverCatalog` | Algorithms are interchangeable; configuration picks the default and the enabled set, each request may choose one. |
+| **Domain Service** | `IMeowBreakerSolver` / `BacktrackingMeowBreakerSolver`, `RowByRowBacktrackingSolver` | Solving is a stateless operation over value objects. It does not belong on the aggregate. |
+| **Strategy + registry** | `IMeowBreakerSolver` implementations selected by `SolverCatalog` | Algorithms are interchangeable; configuration picks the default and the enabled set, each request may choose one. |
 | **Repository** | `IPuzzleRepository` (Domain) → `PuzzleRepository` (Infrastructure) | Lets the domain store and load aggregates without depending on the ORM. |
 | **Unit of Work** | `IUnitOfWork` (Application) → `SudokuBreakerDbContext` | Commits explicitly and turns DB constraint errors into `DuplicatePuzzleException`. |
 | **Ports & Adapters (Hexagonal)** | `IGridImageRecognizer` → `ImageSharpGridRecognizer` | Recognition is swappable and testable with fakes. |
@@ -131,14 +131,14 @@ DomainException                      → HTTP 400
 
 ### 3.4 Solvers
 
-Every algorithm implements `IMeowDokuSolver` (`Algorithm`, `DisplayName`, `Solve(board, marks, cancellationToken)`) and lives in `SudokuBreaker.Domain/Services/Solvers/<Algorithm>/`. `SolverAlgorithm` is the stable id (lower-case letters, digits, dashes; max 64) stored with each puzzle and included in its fingerprint.
+Every algorithm implements `IMeowBreakerSolver` (`Algorithm`, `DisplayName`, `Solve(board, marks, cancellationToken)`) and lives in `SudokuBreaker.Domain/Services/Solvers/<Algorithm>/`. `SolverAlgorithm` is the stable id (lower-case letters, digits, dashes; max 64) stored with each puzzle and included in its fingerprint.
 
 | Id | Class | Strategy |
 |---|---|---|
-| `backtracking-mrv` | `BacktrackingMrv/BacktrackingMeowDokuSolver` | Region with the fewest candidates first (below). |
+| `backtracking-mrv` | `BacktrackingMrv/BacktrackingMeowBreakerSolver` | Region with the fewest candidates first (below). |
 | `row-by-row` | `RowByRow/RowByRowBacktrackingSolver` | Naive baseline: one cat per row top to bottom, columns left to right. |
 
-To add an algorithm: add a `SolverAlgorithm` constant, implement `IMeowDokuSolver` in a new folder, register it in `Application/DependencyInjection.cs`, add it to `MeowDokuSolverContractTests.Solvers` and to `Solvers:Enabled`.
+To add an algorithm: add a `SolverAlgorithm` constant, implement `IMeowBreakerSolver` in a new folder, register it in `Application/DependencyInjection.cs`, add it to `MeowBreakerSolverContractTests.Solvers` and to `Solvers:Enabled`.
 
 #### `backtracking-mrv`
 
@@ -170,7 +170,7 @@ The worst case is exponential, but MRV plus the touch counter prunes so much tha
 - `SolverStep(Kind, Cell, Reason)` with `SolverStepKind` = `Given`, `Candidate`, `Rejected`, `Placed`, `Backtracked`, `DeadEnd` and `RejectionReason` = `None`, `Crossed`, `Row`, `Column`, `Region`, `Touching` (only `Rejected` carries a reason).
 - `ISolverStepRecorder` receives steps; `CappedSolverStepRecorder` keeps at most `100_000` steps while `TotalSteps` counts all of them (`IsTruncated`).
 - `SolverTrace` aggregate: `PuzzleId`, `BoardSize`, `Steps`, `TotalSteps`; validates coordinates against the board size.
-- `ITraceableMeowDokuSolver.Solve(board, marks, recorder, ct)` is implemented by both current solvers. `IMeowDokuSolver.IsDeterministic` decides whether traces are stored (false) or regenerated on demand (true).
+- `ITraceableMeowBreakerSolver.Solve(board, marks, recorder, ct)` is implemented by both current solvers. `IMeowBreakerSolver.IsDeterministic` decides whether traces are stored (false) or regenerated on demand (true).
 - `ISolverTraceRepository`: `GetByPuzzleIdAsync`, `AddAsync`.
 
 ---
@@ -179,7 +179,7 @@ The worst case is exponential, but MRV plus the touch counter prunes so much tha
 
 ### 4.1 DI – `DependencyInjection.AddApplication()`
 - `TimeProvider.System` (TryAdd, so tests can replace it)
-- `IMeowDokuSolver` → `BacktrackingMeowDokuSolver` and `RowByRowBacktrackingSolver` (**singletons**, stateless)
+- `IMeowBreakerSolver` → `BacktrackingMeowBreakerSolver` and `RowByRowBacktrackingSolver` (**singletons**, stateless)
 - `SolverOptions` (bound from the API `Solvers` section) and `SolverCatalog` (singleton). The catalog validates the configuration, exposes `Default`/`Enabled` and `Resolve(algorithm?)`; a disabled or unknown id throws `UnsupportedSolverAlgorithmException` (HTTP 400).
 - Scoped handlers: `SolvePuzzleHandler`, `GetPuzzleByIdHandler`, `GetPuzzleHistoryHandler`, `AnalyzeScreenshotHandler`, `GetSolverAlgorithmsHandler` (`GET api/puzzles/algorithms`)
 
@@ -231,10 +231,10 @@ HandleAsync(cmd):
 
 ### 4.7 Screenshots
 - **Port** `IGridImageRecognizer.RecognizeAsync(Stream image, PixelRectangle? crop = null, CancellationToken)` → `GridRecognition`.
-- `GridRecognition(ImageWidth, ImageHeight, GridBounds, Regions, Marks, Warnings)`. Regions are numbered 0..N-1 by first appearance.
+- `GridRecognition(ImageWidth, ImageHeight, GridBounds, Regions, Marks, Warnings, RegionColors)`. Regions are numbered 0..N-1 by first appearance. `RegionColors` holds one average `#rrggbb` per region id (`null` for a region without cells).
 - `RecognizedMark(Row, Column, CellMark)`, `PixelRectangle(X, Y, Width, Height)` in **source pixels**.
 - `ImageRecognitionException`: unreadable image, no board, board too small → HTTP 422.
-- `AnalyzeScreenshotCommand(Stream Image, PixelRectangleDto? Crop)` → `AnalyzeScreenshotHandler` → `ScreenshotAnalysisDto(ImageWidth, ImageHeight, GridBounds, Size, Regions, Marks, IsValidBoard, Warnings)`. The handler tries `new Board(regions)`. If that fails it sets `IsValidBoard = false` and adds the domain message to `Warnings`. It **never stores anything**.
+- `AnalyzeScreenshotCommand(Stream Image, PixelRectangleDto? Crop)` → `AnalyzeScreenshotHandler` → `ScreenshotAnalysisDto(ImageWidth, ImageHeight, GridBounds, Size, Regions, Marks, IsValidBoard, Warnings, RegionColors)`. The handler tries `new Board(regions)`. If that fails it sets `IsValidBoard = false` and adds the domain message to `Warnings`. It **never stores anything**. `RegionColors` is passed through so the Web board keeps the screenshot colors; `BoardEditor` accepts only `#rrggbb` values and falls back to the palette otherwise. Colors are not stored with puzzles.
 
 ---
 
@@ -362,8 +362,8 @@ Manual request samples: level 337 solve, solve with marks, conflicting marks (40
 ### 7.3 Board editing (`Board/`)
 - **`EditorTool`**: `Paint`, `Cat`, `Cross`, `Erase`.
 - **`BoardEditor`** (presentation model):
-  - `MinSize=5`, `MaxSize=12`, `DefaultSize=9`. `Reset(size)` gives one region per row, which is always a valid starting board.
-  - `Load(regions, marks?)` remaps any region ids to palette indexes `0..N-1` and validates that the matrix is square.
+  - `MinSize=5`, `MaxSize=12`, `DefaultSize=9`. `Reset(size)` gives one region per row, which is always a valid starting board, and clears any screenshot colors.
+  - `Load(regions, marks?, regionColors?)` remaps any region ids to palette indexes `0..N-1`, validates that the matrix is square, and keeps valid `#rrggbb` screenshot colors per region (`ColorOf`/`NameOf` fall back to `RegionPalette` when none are loaded or an entry is missing/invalid).
   - `Apply(row, col)` applies the current tool (cat and cross **toggle**). `ApplyDrag` applies **only** Paint and Erase, so dragging never toggles marks. Any change clears the shown solution and conflicts.
   - `Validate()` warns about unused palette colors (regions with 0 cells).
   - `ToRequest()` → `SolvePuzzleRequest`. Marks are included only if `RespectPlacedMarks` is set. `Algorithm` is sent when set (blank → null, so the API uses its default).
@@ -376,11 +376,12 @@ Manual request samples: level 337 solve, solve with marks, conflicting marks (40
 | `App.razor` | Root document | Bootstrap (`bootstrap.min.css` only), `app.css`, scoped styles bundle, `favicon.svg`, `ReconnectModal`, `blazor.web.js`. |
 | `Routes.razor` | Router | `MainLayout` default. |
 | `Layout/MainLayout`, `NavMenu` | Shell | Nav links: **Solve** (`/`), **History** (`/history`). |
-"Respect marks" checkbox, algorithm dropdown (shown when more than one algorithm is enabled), **Solve**, status and warnings (including the algorithm used),
-Last 50 puzzles: time, algorithm, size, status badge, marks, solve ms, details link.
-metadata (algorithm, fingerprint, timings, whether marks were respected)
+| `Pages/Home.razor` | `/` – Board editor, screenshot import & solve | Size selector, tool buttons, region swatches, "Respect marks" checkbox, algorithm dropdown (shown when more than one algorithm is enabled), **Solve**, status and warnings (including the algorithm used), and a link to simulate the solver. |
+| `Pages/History.razor` | `/history` – Recent puzzles | Last 50 puzzles: time, algorithm, size, status badge, marks, solve ms, details and simulation links. |
+| `Pages/PuzzleDetails.razor` | `/puzzles/{id}` – Stored puzzle | Read-only board with solution, metadata (algorithm, fingerprint, timings, whether marks were respected) and a link to simulate the solver. |
+| `Pages/Simulate.razor` | `/puzzles/{id}/simulate` – Solver replay | Play/pause/step/scrub controls, speed and detail selectors, reason style, learning mode, blocker highlight, path list and counters. |
 | `Board/BoardGrid.razor` | Board renderer | Rounded tiles with gaps on a white card. Inline SVG **cat** (tuxedo face) and white **cross**. Conflict outline. Mouse down/enter/up for painting. CSS var `--board-size` sizes the cells. |
-| `Board/ImageCropper.razor` |
+| `Board/ImageCropper.razor` | Screenshot preview & manual crop | Wraps `wwwroot/js/cropper.js`, shows the auto-detected or user-dragged rectangle in source pixels, and disposes its JS references on teardown. |
 | `Pages/Error`, `NotFound`, `Layout/ReconnectModal` | Error page (non-Development, shows the request ID), 404 page (`/not-found`) and the Blazor Server reconnect dialog | Error and NotFound link back to the solver and history. |
 
 ### 7.5 Solver simulation
@@ -410,11 +411,11 @@ metadata (algorithm, fingerprint, timings, whether marks were respected)
 
 | Project | Tests | Focus | Technique |
 |---|---|---|---|
-| `SudokuBreaker.Domain.Tests` | 71 | Board/marks/solution invariants, algorithm ids, algorithm-aware fingerprint, aggregate status changes, shared contract run against every solver, cancellation | Pure unit tests. `TestBoards` (Level 337 9×9, `Unsolvable5x5`, `FromLetters`, `AssertFollowsRules`) |
-`CountingSolver` (wraps a real solver and reports its algorithm)
-| `SudokuBreaker.Infrastructure.Tests` | 18 | End-to-end image recognition | `ScreenshotBuilder` draws synthetic game screenshots (header, background, regions, gaps, cats, crosses, scaling, JPEG). Optional real fixture |
-| `SudokuBreaker.Web.Tests` | 24 | `BoardEditor` behavior, `PuzzleApiClient` HTTP contract (including algorithm selection) | `StubHandler : HttpMessageHandler` captures requests and returns canned responses |
-| **Total** | **154** | | xUnit 2.9.3 |
+| `SudokuBreaker.Domain.Tests` | 101 | Board/marks/solution invariants, algorithm ids, algorithm-aware fingerprint, aggregate status changes, shared contract and trace recording run against every solver, cancellation | Pure unit tests. `TestBoards` (Level 337 9×9, `Unsolvable5x5`, `FromLetters`, `AssertFollowsRules`) |
+| `SudokuBreaker.Application.Tests` | 53 | Solve/query/trace/analyze handlers, cache & layout reuse, `SolverCatalog` options & resolution | Fakes (`FakePuzzleRepository`, `FakeSolverTraceRepository`, `FakeUnitOfWork`, `FakeTraceWriteQueue`, `FixedTimeProvider`, `CountingSolver`) |
+| `SudokuBreaker.Infrastructure.Tests` | 25 | End-to-end image recognition, trace queue & background writer | `ScreenshotBuilder` draws synthetic game screenshots (header, background, regions, gaps, cats, crosses, scaling, JPEG). Optional real fixture |
+| `SudokuBreaker.Web.Tests` | 57 | `BoardEditor` behavior, `SimulationPlayer` & explanation models (`SearchPath`, `ExclusionMap`, `SearchStatistics`, `StepNarrator`), `PuzzleApiClient` HTTP contract | `StubHandler : HttpMessageHandler` captures requests and returns canned responses |
+| **Total** | **236** | | xUnit 2.9.3 |
 
 ### 8.2 Scenarios covered
 
@@ -423,22 +424,22 @@ metadata (algorithm, fingerprint, timings, whether marks were respected)
 - `PlacedMarksTests`: `None` is skipped; cat and cross on the same cell; touching cats report both cells; shared row, column or region; mark outside the board; valid marks.
 - `BoardFingerprintTests`: lower-case SHA-256 hex; renumbered regions give the same hash; a different layout gives a different hash; marks change the hash; empty marks equal layout-only; mark order is ignored; cat vs cross on the same cell differ; a different algorithm gives a different hash; a missing algorithm throws; `FromString` round trip and invalid input.
 - `SolverAlgorithmTests`: valid ids are accepted, malformed or empty ids are rejected, equality is by value.
-- `MeowDokuSolverContractTests`: the same theories run against every solver (`backtracking-mrv`, `row-by-row`): level 337 follows all rules, given cats are kept, crossed cells are never used, a region whose only cell is crossed → null, unsolvable → null, conflicting givens throw, cancellation throws; algorithm ids are distinct and display names are set.
+- `MeowBreakerSolverContractTests`: the same theories run against every solver (`backtracking-mrv`, `row-by-row`): level 337 follows all rules, given cats are kept, crossed cells are never used, a region whose only cell is crossed → null, unsolvable → null, conflicting givens throw, cancellation throws; algorithm ids are distinct and display names are set.
 - `PuzzleTests`: creation status, algorithm and fingerprint; missing algorithm throws; conflicting marks; `MarkSolved` timing; solving twice; a solution that breaks the marks; unsolvable; `Solution.Create` with touching cats.
-- `BacktrackingMeowDokuSolverTests`: level 337 follows all rules; single-cell region; given cats reproduce the solution; crossed cells are never used; a region whose only cell is crossed → null; a given cat outside every solution → null; conflicting givens throw; unsolvable → null; cancellation throws.
+- `BacktrackingMeowBreakerSolverTests`: level 337 follows all rules; single-cell region; given cats reproduce the solution; crossed cells are never used; a region whose only cell is crossed → null; a given cat outside every solution → null; conflicting givens throw; unsolvable → null; cancellation throws.
 
 **Application**
 - `SolvePuzzleHandlerTests`: solved DTO; saved once; respected marks are kept and fingerprinted; ignored marks; marks with no solution → unsolvable; unsolvable board is stored; conflicting marks throw and nothing is saved; invalid or missing regions throw; no algorithm uses the default and returns it; a disabled algorithm throws and nothing is saved.
 - `SolvePuzzleHandlerCacheTests`: second identical call does not solve again; renumbered colors hit the cache; unsolvable is cached; marks that agree with a stored layout reuse it; disagreeing marks are solved again; stored layout unsolvable → marked puzzle unsolvable without solving; concurrent duplicate save → stored puzzle returned; the same board with another algorithm is solved and stored separately; a stored layout from another algorithm is not reused for marked puzzles.
 - `SolverCatalogTests`: empty options enable all and default to the first; options filter, order and set the default; unknown enabled id, default not enabled and duplicate registrations throw; resolving null returns the default, an enabled id returns that solver, a disabled id throws.
 - `PuzzleQueryHandlerTests`: by id found or unknown; history newest first; count clamped.
-- `AnalyzeScreenshotHandlerTests`: crop forwarded and regions/marks mapped; null crop; invalid layout flagged with a warning.
+- `AnalyzeScreenshotHandlerTests`: crop forwarded and regions/marks/colors mapped; null crop; invalid layout flagged with a warning.
 
 **Infrastructure** (`ImageSharpGridRecognizerTests`)
-- Level 337 layout and bounds; icons don't affect region colors; board size detected for several N (theory); a large phone screenshot downscaled and JPEG-compressed; non-seekable streams; non-images rejected; images without a board rejected; cats and crosses detected; marks in a downscaled JPEG; empty board has no marks; crop used instead of detection; crop in source pixels for downscaled images; crop outside the image rejected; real level 337 fixture (optional).
+- Level 337 layout, bounds and average `#rrggbb` region colors; icons don't affect region colors; board size detected for several N (theory); a large phone screenshot downscaled and JPEG-compressed; non-seekable streams; non-images rejected; images without a board rejected; cats and crosses detected; marks in a downscaled JPEG; empty board has no marks; crop used instead of detection; crop in source pixels for downscaled images; crop outside the image rejected; real level 337 fixture (optional).
 
 **Web**
-- `BoardEditorTests`: a new board is valid; unsupported sizes are rejected; painting away a region reports the missing color; the cat tool toggles and drag doesn't; the request includes marks only when respected; the request carries the selected algorithm (blank → null); editing clears the solution; `Load` remaps ids and restores marks; non-square input is rejected; conflicts are shown and cleared by edits.
+- `BoardEditorTests`: a new board is valid; unsupported sizes are rejected; painting away a region reports the missing color; the cat tool toggles and drag doesn't; the request includes marks only when respected; the request carries the selected algorithm (blank → null); editing clears the solution; `Load` remaps ids, restores marks and applies screenshot `#rrggbb` colors (falling back to the palette on reset or invalid values); non-square input is rejected; conflicts are shown and cleared by edits.
 - `PuzzleApiClientTests`: marks and the selected algorithm are sent as strings and the response algorithm is read; `GetAlgorithmsAsync` reads the default and options; 422 is treated as unsolvable; ProblemDetails with conflicting cells; non-JSON error fallback; 404 → null; history count; multipart analyze; crop fields; analyze problem.
 
 ### 8.3 Running tests

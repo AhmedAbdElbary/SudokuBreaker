@@ -7,15 +7,15 @@ using SudokuBreaker.Domain.Services.Solvers.RowByRow;
 namespace SudokuBreaker.Domain.Tests
 {
     /// <summary>
-    /// Behavior every <see cref="IMeowDokuSolver"/> must share. Add new algorithms to <see cref="Solvers"/>.
+    /// Behavior every <see cref="IMeowBreakerSolver"/> must share. Add new algorithms to <see cref="Solvers"/>.
     /// </summary>
-    public class MeowDokuSolverContractTests
+    public class MeowBreakerSolverContractTests
     {
         private readonly Board _level337 = TestBoards.FromLetters(TestBoards.Level337);
 
         public static TheoryData<string> Solvers => new TheoryData<string>
         {
-            nameof(BacktrackingMeowDokuSolver),
+            nameof(BacktrackingMeowBreakerSolver),
             nameof(RowByRowBacktrackingSolver),
         };
 
@@ -96,15 +96,15 @@ namespace SudokuBreaker.Domain.Tests
         [Fact]
         public void Algorithms_AreDistinctAndNamed()
         {
-            IMeowDokuSolver[] solvers = [Create(nameof(BacktrackingMeowDokuSolver)), Create(nameof(RowByRowBacktrackingSolver))];
+            IMeowBreakerSolver[] solvers = [Create(nameof(BacktrackingMeowBreakerSolver)), Create(nameof(RowByRowBacktrackingSolver))];
 
             Assert.Equal(solvers.Length, solvers.Select(s => s.Algorithm).Distinct().Count());
             Assert.All(solvers, s => Assert.False(string.IsNullOrWhiteSpace(s.DisplayName)));
         }
 
-        private static IMeowDokuSolver Create(string solverName) => solverName switch
+        private static IMeowBreakerSolver Create(string solverName) => solverName switch
         {
-            nameof(BacktrackingMeowDokuSolver) => new BacktrackingMeowDokuSolver(),
+            nameof(BacktrackingMeowBreakerSolver) => new BacktrackingMeowBreakerSolver(),
             nameof(RowByRowBacktrackingSolver) => new RowByRowBacktrackingSolver(),
             _ => throw new ArgumentOutOfRangeException(nameof(solverName), solverName, null)
         };

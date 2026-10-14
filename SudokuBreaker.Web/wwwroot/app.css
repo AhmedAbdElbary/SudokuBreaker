@@ -1,7 +1,7 @@
 /* ==========================================================================
    SudokuBreaker theme
    Every page draws its colors, radii, shadows and motion from these tokens.
-   The palette is taken from the MeowDoku game (pastel regions, dark cats,
+   The palette is taken from the MeowBreaker game (pastel regions, dark cats,
    white crosses) and the 3 × 3 rhythm of a classic Sudoku grid.
    ========================================================================== */
 
@@ -43,7 +43,7 @@
     --sb-cat: #1f1d24;
     --sb-cross: #ffffff;
 
-    /* MeowDoku region colors (index = palette region id, see RegionPalette.cs) */
+    /* MeowBreaker region colors (index = palette region id, see RegionPalette.cs) */
     --sb-region-0: #9b7ad8;
     --sb-region-1: #e5bc4b;
     --sb-region-2: #d87373;

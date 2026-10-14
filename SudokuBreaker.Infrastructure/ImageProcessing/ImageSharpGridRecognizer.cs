@@ -7,7 +7,7 @@ using SudokuBreaker.Domain.Models;
 namespace SudokuBreaker.Infrastructure.ImageProcessing
 {
     /// <summary>
-    /// Detects a MeowDoku board in a screenshot: locate the colored board, find the N x N grid lines,
+    /// Detects a MeowBreaker board in a screenshot: locate the colored board, find the N x N grid lines,
     /// sample each cell's color near its border and cluster the colors in Lab space into N regions.
     /// </summary>
     public sealed class ImageSharpGridRecognizer : IGridImageRecognizer
@@ -45,7 +45,7 @@ namespace SudokuBreaker.Infrastructure.ImageProcessing
             var board = sourceCrop is { } c
                 ? ToAnalysis(c, scale, picture.Width, picture.Height)
                 : BoardLocator.Locate(picture)
-                    ?? throw new ImageRecognitionException("No MeowDoku board was found in the screenshot. Try cropping it to the board.");
+                    ?? throw new ImageRecognitionException("No MeowBreaker board was found in the screenshot. Try cropping it to the board.");
 
             cancellationToken.ThrowIfCancellationRequested();
             var grid = GridDetector.Detect(picture, board)
@@ -53,6 +53,7 @@ namespace SudokuBreaker.Infrastructure.ImageProcessing
 
             cancellationToken.ThrowIfCancellationRequested();
             var colors = new LabColor[grid.Size, grid.Size];
+            var rgbs = new (int R, int G, int B)[grid.Size, grid.Size];
             var marks = new List<RecognizedMark>();
             for (var row = 0; row < grid.Size; row++)
             {
@@ -61,6 +62,7 @@ namespace SudokuBreaker.Infrastructure.ImageProcessing
                     int left = grid.Columns[column], top = grid.Rows[row], right = grid.Columns[column + 1], bottom = grid.Rows[row + 1];
                     var background = RegionClusterer.SampleCellRgb(picture, left, top, right, bottom);
                     colors[row, column] = LabColor.FromRgb(background.R, background.G, background.B);
+                    rgbs[row, column] = (background.R, background.G, background.B);
 
                     var mark = MarkClassifier.Classify(picture, left, top, right, bottom, background);
                     if (mark != CellMark.None)
@@ -76,12 +78,37 @@ namespace SudokuBreaker.Infrastructure.ImageProcessing
                 warnings.Insert(0, $"The grid lines are faint; the board was read as {grid.Size} x {grid.Size}. Check the size before solving.");
             }
 
+            var sums = new long[grid.Size, 4];
+            for (var row = 0; row < grid.Size; row++)
+            {
+                for (var column = 0; column < grid.Size; column++)
+                {
+                    var id = regions[row][column];
+                    if (id < 0 || id >= grid.Size)
+                    {
+                        continue;
+                    }
+
+                    sums[id, 0] += rgbs[row, column].R;
+                    sums[id, 1] += rgbs[row, column].G;
+                    sums[id, 2] += rgbs[row, column].B;
+                    sums[id, 3]++;
+                }
+            }
+
+            var regionColors = new string?[grid.Size];
+            for (var id = 0; id < grid.Size; id++)
+            {
+                var n = sums[id, 3];
+                regionColors[id] = n == 0 ? null : $"#{sums[id, 0] / n:x2}{sums[id, 1] / n:x2}{sums[id, 2] / n:x2}";
+            }
+
             var bounds = new PixelRectangle(
                 ToSource(board.X, scale, sourceWidth),
                 ToSource(board.Y, scale, sourceHeight),
                 ToSource(board.Width, scale, sourceWidth),
                 ToSource(board.Height, scale, sourceHeight));
-            return new GridRecognition(sourceWidth, sourceHeight, bounds, regions, marks, warnings);
+            return new GridRecognition(sourceWidth, sourceHeight, bounds, regions, marks, warnings, regionColors);
         }
 
         private static PixelRectangle ClampCrop(PixelRectangle crop, int width, int height)

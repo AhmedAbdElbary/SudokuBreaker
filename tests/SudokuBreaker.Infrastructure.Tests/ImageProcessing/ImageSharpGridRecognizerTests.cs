@@ -41,6 +41,27 @@ namespace SudokuBreaker.Infrastructure.Tests.ImageProcessing
         }
 
         [Fact]
+        public async Task Reports_the_average_screenshot_color_of_each_region()
+        {
+            using var png = new ScreenshotBuilder(Level337).BuildPng();
+
+            var result = await _recognizer.RecognizeAsync(png);
+
+            Assert.NotNull(result.RegionColors);
+            Assert.Equal(9, result.RegionColors!.Count);
+            for (var id = 0; id < 9; id++)
+            {
+                var color = result.RegionColors[id];
+                Assert.NotNull(color);
+                Assert.Matches("^#[0-9a-f]{6}$", color);
+                var expected = ScreenshotBuilder.Palette[id];
+                Assert.InRange(Convert.ToInt32(color!.Substring(1, 2), 16), expected.R - 8, expected.R + 8);
+                Assert.InRange(Convert.ToInt32(color.Substring(3, 2), 16), expected.G - 8, expected.G + 8);
+                Assert.InRange(Convert.ToInt32(color.Substring(5, 2), 16), expected.B - 8, expected.B + 8);
+            }
+        }
+
+        [Fact]
         public async Task Ignores_cats_and_crosses_drawn_in_cells()
         {
             var builder = new ScreenshotBuilder(Level337)

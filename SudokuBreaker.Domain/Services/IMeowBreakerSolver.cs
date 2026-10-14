@@ -5,7 +5,7 @@ namespace SudokuBreaker.Domain.Services
     /// <summary>
     /// Domain service that places one cat per row, column and region with no two cats touching.
     /// </summary>
-    public interface IMeowDokuSolver
+    public interface IMeowBreakerSolver
     {
         /// <summary>
         /// Stable id of the algorithm, stored with each puzzle it solves.

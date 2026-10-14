@@ -7,7 +7,7 @@ namespace SudokuBreaker.Domain.Services.Solvers.RowByRow
     /// Plain backtracking solver: places exactly one cat per row, from top to bottom, trying columns left to right.
     /// Simple baseline for comparing against smarter algorithms.
     /// </summary>
-    public sealed class RowByRowBacktrackingSolver : ITraceableMeowDokuSolver
+    public sealed class RowByRowBacktrackingSolver : ITraceableMeowBreakerSolver
     {
         public SolverAlgorithm Algorithm => SolverAlgorithm.RowByRow;
 
