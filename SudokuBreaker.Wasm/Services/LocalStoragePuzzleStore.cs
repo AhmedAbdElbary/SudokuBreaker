@@ -57,6 +57,7 @@ namespace SudokuBreaker.Wasm.Services
                 var module = await GetModuleAsync(cancellationToken);
                 var json = JsonSerializer.Serialize(puzzle, JsonOptions);
                 await module.InvokeVoidAsync("save", cancellationToken, StorageKey, LockName, json, MaxStoredPuzzles);
+                _fallback.RemoveAll(p => p.Id == puzzle.Id || string.Equals(p.Fingerprint, puzzle.Fingerprint, StringComparison.Ordinal));
             }
             catch (JSException)
             {
@@ -95,12 +96,11 @@ namespace SudokuBreaker.Wasm.Services
             {
                 var module = await GetModuleAsync(cancellationToken);
                 var json = await module.InvokeAsync<string?>("readAll", cancellationToken, StorageKey);
-                if (!string.IsNullOrWhiteSpace(json))
-                {
-                    return JsonSerializer.Deserialize<List<PuzzleResponse>>(json, JsonOptions) ?? new List<PuzzleResponse>();
-                }
+                var stored = !string.IsNullOrWhiteSpace(json)
+                    ? JsonSerializer.Deserialize<List<PuzzleResponse>>(json, JsonOptions) ?? new List<PuzzleResponse>()
+                    : new List<PuzzleResponse>();
 
-                return new List<PuzzleResponse>();
+                return MergeWithFallback(stored);
             }
             catch (JSException)
             {
@@ -108,8 +108,35 @@ namespace SudokuBreaker.Wasm.Services
             }
             catch (JsonException)
             {
-                return new List<PuzzleResponse>();
+                return _fallback;
             }
+        }
+
+        private List<PuzzleResponse> MergeWithFallback(List<PuzzleResponse> stored)
+        {
+            if (_fallback.Count == 0)
+            {
+                return stored;
+            }
+
+            var merged = new List<PuzzleResponse>(Math.Min(MaxStoredPuzzles, _fallback.Count + stored.Count));
+            var seenIds = new HashSet<Guid>();
+            var seenFingerprints = new HashSet<string>(StringComparer.Ordinal);
+
+            foreach (var puzzle in _fallback.Concat(stored))
+            {
+                if (merged.Count >= MaxStoredPuzzles)
+                {
+                    break;
+                }
+
+                if (seenIds.Add(puzzle.Id) && seenFingerprints.Add(puzzle.Fingerprint))
+                {
+                    merged.Add(puzzle);
+                }
+            }
+
+            return merged;
         }
     }
 }
