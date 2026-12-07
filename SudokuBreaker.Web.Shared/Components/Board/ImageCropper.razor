@@ -27,7 +27,7 @@
     {
         if (firstRender)
         {
-            _module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/cropper.js");
+            _module = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/SudokuBreaker.Web.Shared/js/cropper.js");
             _self = DotNetObjectReference.Create(this);
             await _module.InvokeVoidAsync("init", _container, _image, _self);
         }

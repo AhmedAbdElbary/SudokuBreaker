@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SudokuBreaker · MeowBreaker Solver</title>
+    <base href="/" />
+    <link rel="stylesheet" href="_content/SudokuBreaker.Web.Shared/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="_content/SudokuBreaker.Web.Shared/app.css" />
+    <link rel="stylesheet" href="SudokuBreaker.Wasm.styles.css" />
+    <link rel="icon" type="image/svg+xml" href="_content/SudokuBreaker.Web.Shared/favicon.svg" />
+    <script>
+        // Restore deep-linked routes redirected from 404.html on GitHub Pages.
+        (function (l) {
+            if (l.search && l.search.startsWith('?p=')) {
+                var decoded = decodeURIComponent(l.search.slice(3));
+                var hash = l.hash || '';
+                window.history.replaceState(null, null, decoded + hash);
+            }
+        }(window.location));
+    </script>
+</head>
+
+<body>
+    <div id="app">
+        <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;gap:0.75rem;font-family:system-ui,-apple-system,sans-serif;color:#3d2c2e;">
+            <div style="font-size:2.5rem;" aria-hidden="true">🐱</div>
+            <div style="font-weight:600;font-size:1.1rem;">Loading SudokuBreaker…</div>
+            <div style="font-size:0.875rem;opacity:0.7;">Starting the .NET WebAssembly solver in your browser</div>
+        </div>
+    </div>
+
+    <div id="blazor-error-ui" data-nosnippet>
+        An unhandled error has occurred.
+        <a href="." class="reload">Reload</a>
+        <span class="dismiss">🗙</span>
+    </div>
+    <script src="_framework/blazor.webassembly.js"></script>
+</body>
+
+</html>

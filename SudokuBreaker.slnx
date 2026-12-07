@@ -27,6 +27,9 @@
   <Project Path="SudokuBreaker.API/SudokuBreaker.Api.csproj" />
   <Project Path="SudokuBreaker.Application/SudokuBreaker.Application.csproj" />
   <Project Path="SudokuBreaker.Domain/SudokuBreaker.Domain.csproj" />
+  <Project Path="SudokuBreaker.ImageProcessing/SudokuBreaker.ImageProcessing.csproj" />
   <Project Path="SudokuBreaker.Infrastructure/SudokuBreaker.Infrastructure.csproj" />
   <Project Path="SudokuBreaker.Web/SudokuBreaker.Web.csproj" />
+  <Project Path="SudokuBreaker.Web.Shared/SudokuBreaker.Web.Shared.csproj" />
+  <Project Path="SudokuBreaker.Wasm/SudokuBreaker.Wasm.csproj" />
 </Solution>

@@ -9,6 +9,7 @@ builder.Services.AddRazorComponents()
 var apiBaseUrl = builder.Configuration["Api:BaseUrl"]
     ?? throw new InvalidOperationException("Configuration value 'Api:BaseUrl' is missing.");
 builder.Services.AddHttpClient<PuzzleApiClient>(client => client.BaseAddress = new Uri(apiBaseUrl));
+builder.Services.AddScoped<IPuzzleClient>(sp => sp.GetRequiredService<PuzzleApiClient>());
 
 var app = builder.Build();
 

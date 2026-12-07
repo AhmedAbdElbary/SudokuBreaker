@@ -8,9 +8,9 @@ For full details, read [AGENTS.md](../AGENTS.md), [docs/DEVELOPER.md](../docs/DE
 
 - .NET 10 (`net10.0`), C# 14, nullable enabled, implicit usings. Solution: `SudokuBreaker.slnx`.
 - API: ASP.NET Core controllers, ProblemDetails, OpenAPI (Development only), EF Core SQLite 10.0.12 with migrations applied at startup.
-- Web: Blazor Web App, **Interactive Server** render mode, Bootstrap 5 (`bootstrap.min.css` only), custom JS crop module `wwwroot/js/cropper.js`.
-- Imaging: **SixLabors.ImageSharp 3.1.12 – pinned. Never upgrade to 4.x** (commercial license).
-- Tests: xUnit 2.9.3. Baseline **236 passing** (Domain 101, Application 53, Web 57, Infrastructure 25). Build baseline **0 errors**; only the known NU1902/NU1903 ImageSharp audit warnings.
+- Web: Blazor Web App (**Interactive Server** in `SudokuBreaker.Web`) and standalone **Blazor WebAssembly** (`SudokuBreaker.Wasm` for GitHub Pages), sharing UI components, `IPuzzleClient`, `Board/`, `Simulation/`, Bootstrap 5, and `wwwroot/js/cropper.js` via `SudokuBreaker.Web.Shared` (RCL).
+- Imaging: `SudokuBreaker.ImageProcessing` using **SixLabors.ImageSharp 3.1.12 – pinned. Never upgrade to 4.x** (commercial license). Referenced by both `SudokuBreaker.Infrastructure` and `SudokuBreaker.Wasm`.
+- Tests: xUnit 2.9.3. Baseline **241 passing** (Domain 101, Application 53, Web/WASM 62, Infrastructure 25). Build baseline **0 errors**; only the known NU1902/NU1903 ImageSharp audit warnings.
 - Containers: `SudokuBreaker.API/Dockerfile`, `SudokuBreaker.Web/Dockerfile`, root `docker-compose.yml` (API :5232, Web :5244, SQLite in volume `sudokubreaker-data` at `/app/data`).
 
 ## Architecture rules (do not break)

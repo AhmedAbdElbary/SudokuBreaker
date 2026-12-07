@@ -1,6 +1,37 @@
 # SudokuBreaker – MeowBreaker Solver 🐱
 
-SudokuBreaker solves **MeowBreaker** puzzles, the cat-placement game. You can paint the board by hand or upload a screenshot of the game. The app reads the colored regions and any cats or crosses already on the board, then shows you a valid solution.
+[![CI](https://github.com/AhmedAbdElbary/SudokuBreaker/actions/workflows/ci.yml/badge.svg)](https://github.com/AhmedAbdElbary/SudokuBreaker/actions/workflows/ci.yml)
+[![Live Demo](https://img.shields.io/badge/demo-GitHub%20Pages-blueviolet?logo=github)](https://ahmedabdelbary.github.io/SudokuBreaker/)
+[![.NET 10](https://img.shields.io/badge/.NET-10.0-512BD4?logo=dotnet)](https://dotnet.microsoft.com/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+
+SudokuBreaker solves **MeowBreaker** puzzles, the cat-placement game. You can paint the board by hand or upload a screenshot of the game. The app reads the colored regions and any cats or crosses already on the board, then shows you a valid solution and lets you replay the solver's search step by step.
+
+> **Try it live:** [ahmedabdelbary.github.io/SudokuBreaker](https://ahmedabdelbary.github.io/SudokuBreaker/) — runs 100% in your browser via **Blazor WebAssembly** (solvers, step-by-step simulation, screenshot recognition, and browser `localStorage` history, with no backend required).
+
+---
+
+## Architecture
+
+SudokuBreaker follows **Domain-Driven Design (DDD)** in .NET 10 and supports two deployment modes sharing the exact same domain solvers and Blazor UI:
+
+```mermaid
+flowchart LR
+    subgraph FullStack["Full-Stack Mode (Docker / Local)"]
+        Web["SudokuBreaker.Web<br/>(Blazor Server)"] -->|HTTP| API["SudokuBreaker.API"]
+        API --> Infra["SudokuBreaker.Infrastructure<br/>(EF Core SQLite)"]
+    end
+    subgraph Pages["GitHub Pages (100% Browser)"]
+        Wasm["SudokuBreaker.Wasm<br/>(Blazor WebAssembly)"] -->|localStorage| Browser[(Browser Storage)]
+    end
+    Web --> Shared["SudokuBreaker.Web.Shared<br/>(Razor Class Library UI)"]
+    Wasm --> Shared
+    Wasm --> App["SudokuBreaker.Application"]
+    Wasm --> Img["SudokuBreaker.ImageProcessing<br/>(ImageSharp)"]
+    Infra --> App
+    Infra --> Img
+    App --> Domain["SudokuBreaker.Domain<br/>(Pure .NET 10 Solvers)"]
+```
 
 ---
 
@@ -110,6 +141,14 @@ Then open **http://localhost:5244**.
 
 In Visual Studio: right-click the solution → **Configure Startup Projects** → **Multiple startup projects** → set `SudokuBreaker.API` and `SudokuBreaker.Web` to **Start** → press **F5**.
 
+### Standalone browser app (Blazor WebAssembly)
+
+Run the static client-side version locally without starting the API:
+
+```powershell
+dotnet run --project SudokuBreaker.Wasm
+```
+
 ### With Docker
 
 With Docker installed, one command starts everything (API, Web app and a persistent database volume):
@@ -205,6 +244,12 @@ Errors: `400` invalid crop or missing image · `413` file larger than 10 MB · `
 - Instructions for AI coding agents: [AGENTS.md](AGENTS.md)
 
 Run `dotnet test SudokuBreaker.slnx` before opening a pull request.
+
+---
+
+## License
+
+Licensed under the [MIT License](LICENSE).
 
 ---
 

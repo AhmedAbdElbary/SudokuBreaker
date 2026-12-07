@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <title>SudokuBreaker</title>
+    <script>
+        // GitHub Pages SPA fallback: redirect unknown paths back to index.html with the original route in ?p=.
+        (function (l) {
+            var segments = l.pathname.split('/').filter(Boolean);
+            var repoBase = segments.length > 0 ? '/' + segments[0] + '/' : '/';
+            var target = l.pathname + l.search;
+            l.replace(l.origin + repoBase + '?p=' + encodeURIComponent(target) + l.hash);
+        }(window.location));
+    </script>
+</head>
+<body></body>
+</html>

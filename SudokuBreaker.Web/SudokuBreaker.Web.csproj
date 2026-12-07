@@ -7,4 +7,8 @@
     <BlazorDisableThrowNavigationException>true</BlazorDisableThrowNavigationException>
   </PropertyGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\SudokuBreaker.Web.Shared\SudokuBreaker.Web.Shared.csproj" />
+  </ItemGroup>
+
 </Project>

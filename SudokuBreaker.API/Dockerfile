@@ -16,11 +16,13 @@ ARG BUILD_CONFIGURATION=Release
 WORKDIR /src
 COPY ["SudokuBreaker.Domain/SudokuBreaker.Domain.csproj", "SudokuBreaker.Domain/"]
 COPY ["SudokuBreaker.Application/SudokuBreaker.Application.csproj", "SudokuBreaker.Application/"]
+COPY ["SudokuBreaker.ImageProcessing/SudokuBreaker.ImageProcessing.csproj", "SudokuBreaker.ImageProcessing/"]
 COPY ["SudokuBreaker.Infrastructure/SudokuBreaker.Infrastructure.csproj", "SudokuBreaker.Infrastructure/"]
 COPY ["SudokuBreaker.API/SudokuBreaker.Api.csproj", "SudokuBreaker.API/"]
 RUN dotnet restore "SudokuBreaker.API/SudokuBreaker.Api.csproj"
 COPY SudokuBreaker.Domain/ SudokuBreaker.Domain/
 COPY SudokuBreaker.Application/ SudokuBreaker.Application/
+COPY SudokuBreaker.ImageProcessing/ SudokuBreaker.ImageProcessing/
 COPY SudokuBreaker.Infrastructure/ SudokuBreaker.Infrastructure/
 COPY SudokuBreaker.API/ SudokuBreaker.API/
 
