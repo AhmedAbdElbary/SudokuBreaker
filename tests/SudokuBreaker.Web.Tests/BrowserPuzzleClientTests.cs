@@ -8,6 +8,7 @@ using SudokuBreaker.Domain.Services.Solvers.RowByRow;
 using SudokuBreaker.Wasm.Services;
 using SudokuBreaker.Web.Api;
 using WebCellMark = SudokuBreaker.Web.Api.CellMark;
+using WebCellPosition = SudokuBreaker.Web.Api.CellPosition;
 using WebPixelRectangle = SudokuBreaker.Application.Screenshots.PixelRectangle;
 
 namespace SudokuBreaker.Web.Tests
@@ -85,6 +86,27 @@ namespace SudokuBreaker.Web.Tests
             Assert.Equal(400, outcome.Problem.Status);
             Assert.NotNull(outcome.Problem.ConflictingCells);
             Assert.Equal(2, outcome.Problem.ConflictingCells.Count);
+        }
+
+        [Fact]
+        public async Task Solve_duplicate_conflicting_marks_on_same_cell_returns_problem_with_conflicting_cell()
+        {
+            var client = CreateClient();
+            var marks = new[]
+            {
+                new PlacedMark(0, 0, WebCellMark.Cat),
+                new PlacedMark(0, 0, WebCellMark.Crossed)
+            };
+            var request = new SolvePuzzleRequest(Solvable5x5, marks, RespectPlacedMarks: true);
+
+            var outcome = await client.SolveAsync(request);
+
+            Assert.Null(outcome.Puzzle);
+            Assert.NotNull(outcome.Problem);
+            Assert.Equal(400, outcome.Problem.Status);
+            Assert.NotNull(outcome.Problem.ConflictingCells);
+            var conflict = Assert.Single(outcome.Problem.ConflictingCells);
+            Assert.Equal(new WebCellPosition(0, 0), conflict);
         }
 
         [Fact]

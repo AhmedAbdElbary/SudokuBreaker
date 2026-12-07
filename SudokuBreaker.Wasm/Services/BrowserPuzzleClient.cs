@@ -73,6 +73,7 @@ namespace SudokuBreaker.Wasm.Services
 
                 var createdAt = _timeProvider.GetUtcNow();
                 var puzzle = Puzzle.Create(board, marks, solver.Algorithm, createdAt);
+                await Task.Delay(1, cancellationToken);
                 var started = Stopwatch.GetTimestamp();
                 var solution = solver.Solve(board, marks, cancellationToken);
                 var duration = Stopwatch.GetElapsedTime(started);
@@ -115,6 +116,7 @@ namespace SudokuBreaker.Wasm.Services
                 var algorithm = SolverAlgorithm.From(stored.Algorithm);
                 var puzzle = Puzzle.Create(board, marks, algorithm, stored.CreatedAt);
                 var solver = _solvers.ResolveTraceable(algorithm);
+                await Task.Delay(1, cancellationToken);
                 var traced = _traceGenerator.Solve(puzzle, solver, cancellationToken);
 
                 var steps = traced.Trace.Steps
@@ -215,18 +217,10 @@ namespace SudokuBreaker.Wasm.Services
                 return PlacedMarks.None;
             }
 
-            var entries = new Dictionary<DomainCellPosition, DomainCellMark>();
-            foreach (var mark in marks)
-            {
-                if (mark.Mark == WebCellMark.None)
-                {
-                    continue;
-                }
-
-                entries[new DomainCellPosition(mark.Row, mark.Column)] = (DomainCellMark)mark.Mark;
-            }
-
-            var placed = new PlacedMarks(entries);
+            var placed = new PlacedMarks(marks.Select(mark =>
+                new KeyValuePair<DomainCellPosition, DomainCellMark>(
+                    new DomainCellPosition(mark.Row, mark.Column),
+                    (DomainCellMark)mark.Mark)));
             placed.EnsureValidFor(board);
             return placed;
         }
