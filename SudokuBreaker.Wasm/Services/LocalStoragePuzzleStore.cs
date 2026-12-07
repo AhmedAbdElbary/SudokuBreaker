@@ -123,7 +123,7 @@ namespace SudokuBreaker.Wasm.Services
             var seenIds = new HashSet<Guid>();
             var seenFingerprints = new HashSet<string>(StringComparer.Ordinal);
 
-            foreach (var puzzle in _fallback.Concat(stored))
+            foreach (var puzzle in _fallback.Concat(stored).OrderByDescending(p => p.CreatedAt))
             {
                 if (merged.Count >= MaxStoredPuzzles)
                 {
