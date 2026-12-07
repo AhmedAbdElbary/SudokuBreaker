@@ -21,13 +21,13 @@ This file gives AI agents (Copilot, Codex, Claude, Cursor, etc.) everything they
 | Repo root | `SudokuBreaker/` · solution `SudokuBreaker.slnx` |
 | Default branch for work | `develop` (remote `origin` = https://github.com/AhmedAbdElbary/SudokuBreaker) |
 | Target framework | `net10.0` everywhere (C# 14, nullable enabled, implicit usings) |
-| Projects | `SudokuBreaker.Domain`, `.Application`, `.Infrastructure`, `.API` (**file is `SudokuBreaker.Api.csproj`, assembly `SudokuBreaker.Api.dll`**), `.Web`, plus 4 test projects under `tests/` |
+| Projects | `SudokuBreaker.Domain`, `.Application`, `.ImageProcessing`, `.Infrastructure`, `.API` (**file is `SudokuBreaker.Api.csproj`, assembly `SudokuBreaker.Api.dll`**), `.Web.Shared` (RCL), `.Web` (Blazor Server), `.Wasm` (Blazor WebAssembly for GitHub Pages), plus 4 test projects under `tests/` |
 | Packages | EF Core SQLite 10.0.12, EF Design 10.0.12, AspNetCore.OpenApi 10.0.12, **SixLabors.ImageSharp 3.1.12 (pinned)**, xUnit 2.9.3, Test SDK 17.14.1, xunit.runner.visualstudio 3.1.4, coverlet 6.0.4 |
 | API URL (dev) | http://localhost:5232 (https 7000) |
 | Web URL (dev) | http://localhost:5244 (https 7001) |
 | Web → API config | `SudokuBreaker.Web/appsettings.json` → `Api:BaseUrl` = `http://localhost:5232/` |
 | DB | SQLite `Data Source=sudokubreaker.db` (relative to the API working directory). Migrations run automatically at API startup |
-| Test baseline | **236 passing** (Domain 101, Application 53, Web 57, Infrastructure 25) |
+| Test baseline | **241 passing** (Domain 101, Application 53, Web/WASM 62, Infrastructure 25) |
 | Build baseline | **0 errors**; only the known NU1902/NU1903 ImageSharp audit warnings (ImageSharp stays pinned) |
 
 ## 3. Architecture rules (do not break)

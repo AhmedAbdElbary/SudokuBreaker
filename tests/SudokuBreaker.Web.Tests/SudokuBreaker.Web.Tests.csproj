@@ -20,6 +20,7 @@
 
   <ItemGroup>
 	<ProjectReference Include="..\..\SudokuBreaker.Web\SudokuBreaker.Web.csproj" />
+	<ProjectReference Include="..\..\SudokuBreaker.Wasm\SudokuBreaker.Wasm.csproj" />
   </ItemGroup>
 
 </Project>

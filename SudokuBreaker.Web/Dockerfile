@@ -11,8 +11,10 @@ EXPOSE 8080
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 ARG BUILD_CONFIGURATION=Release
 WORKDIR /src
+COPY ["SudokuBreaker.Web.Shared/SudokuBreaker.Web.Shared.csproj", "SudokuBreaker.Web.Shared/"]
 COPY ["SudokuBreaker.Web/SudokuBreaker.Web.csproj", "SudokuBreaker.Web/"]
 RUN dotnet restore "SudokuBreaker.Web/SudokuBreaker.Web.csproj"
+COPY SudokuBreaker.Web.Shared/ SudokuBreaker.Web.Shared/
 COPY SudokuBreaker.Web/ SudokuBreaker.Web/
 
 FROM build AS publish

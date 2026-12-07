@@ -1,8 +1,7 @@
 @page "/puzzles/{Id:guid}/simulate"
-@rendermode InteractiveServer
 @implements IAsyncDisposable
 @using SudokuBreaker.Web.Simulation
-@inject PuzzleApiClient Api
+@inject IPuzzleClient Api
 @inject ILogger<Simulate> Logger
 
 <PageTitle>Simulate · SudokuBreaker</PageTitle>

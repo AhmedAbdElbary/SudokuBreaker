@@ -11,7 +11,7 @@ namespace SudokuBreaker.Web.Api
     /// Typed client for the SudokuBreaker API.
     /// Network failures surface as <see cref="HttpRequestException"/>.
     /// </summary>
-    public sealed class PuzzleApiClient
+    public sealed class PuzzleApiClient : IPuzzleClient
     {
         internal static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
         {
