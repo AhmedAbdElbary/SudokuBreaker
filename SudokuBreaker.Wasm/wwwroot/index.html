@@ -6,10 +6,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>SudokuBreaker · MeowBreaker Solver</title>
     <base href="/" />
+    <link rel="preload" id="webassembly" />
     <link rel="stylesheet" href="_content/SudokuBreaker.Web.Shared/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="_content/SudokuBreaker.Web.Shared/app.css" />
     <link rel="stylesheet" href="SudokuBreaker.Wasm.styles.css" />
     <link rel="icon" type="image/svg+xml" href="_content/SudokuBreaker.Web.Shared/favicon.svg" />
+    <script type="importmap"></script>
     <script>
         // Restore deep-linked routes redirected from 404.html on GitHub Pages.
         (function (l) {
@@ -31,7 +33,7 @@
         </div>
     </div>
 
-    <script src="_framework/blazor.webassembly.js"></script>
+    <script src="_framework/blazor.webassembly#[.{fingerprint}].js"></script>
 </body>
 
 </html>
